@@ -1,0 +1,22 @@
+name: Animation smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y espeak fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - run: python bot.py render --count 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animation-preview
+          path: output/*.mp4
+          retention-days: 1
