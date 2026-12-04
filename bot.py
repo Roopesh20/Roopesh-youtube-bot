@@ -279,14 +279,21 @@ def nursery_music(path,duration,index):
     with wave.open(str(path),"wb") as wav:
         wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(rate)
         wav.writeframes((np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
-def render(story,index,out):
+def render(story,index,out,extended=False):
     title,hero,friend,a,b,c,prop=story
     out.mkdir(exist_ok=True)
     dest=out/f"story-{index}.mp4"
     audio=out/f"voice-{index}.wav"
+    if extended:
+        extra={
+          "rain":("Listen to the gentle drops falling on the trees. One friend looks around for somewhere dry. What could make a good umbrella?", "Look at the big green leaf. It is wide enough for two. The friends stand close together and wait for the rain to pass.", "When the clouds move away, the friends feel cheerful again. Can you think of someone you could help on a rainy day?"),
+          "berry":("Look up at the little branch. A bright berry is growing among the leaves. One friend is hungry, but the fruit is too high to reach.", "The other friend carefully brings the branch closer. Now the berry is within reach. They smile because sharing is more fun than keeping everything.", "There are many ways to share. You might share a toy, a book, or a snack with permission from a grown-up. What would you share today?"),
+          "stream":("Watch the blue water flowing past the grass. The turtle stops and looks around. It is always wise to ask a grown-up before going near real water.", "In this pretend animal story, a lion finds a flat stone. The friends take their time and look for a safe way across.", "Nobody needs to hurry. Helping a friend means listening and being patient. Can you remember a time when someone waited for you?")
+        }[prop]
+        a,b,c=(a+" "+extra[0],b+" "+extra[1],c+" "+extra[2])
     with wave.open(str(audio),"wb") as wav:
         narrator().synthesize_wav(f"{title}. {a} {b} {c}",wav)
-    with wave.open(str(audio)) as wav: duration=max(17,math.ceil(wav.getnframes()/wav.getframerate())+1)
+    with wave.open(str(audio)) as wav: duration=max(60 if extended else 17,math.ceil(wav.getnframes()/wav.getframerate())+1)
     music=out/f"music-{index}.wav"
     nursery_music(music,duration,index)
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=85,lowpass=f=7000,acompressor=threshold=0.125:ratio=2:attack=15:release=150,volume=1.15,afade=t=in:d=0.08,apad[voice];[2:a]lowpass=f=2500,volume=0.16,afade=t=in:d=0.3[bg];[voice][bg]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.85:level=false[mix]","-map","0:v","-map","[mix]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
@@ -314,14 +321,23 @@ def render(story,index,out):
                 d.line((405,650,555,595+100*q),fill="#78583c",width=14)
                 d.ellipse((525,580+100*q,550,605+100*q),fill="#df4a68")
             elif beat>=1:d.ellipse((300,970,490,1030),fill="#b6a497")
-            caption(d,title,65,48);caption(d,[a,b,c][beat],1080,38)
+            caption(d,title,65,48);caption(d,story[3+beat],1080,38)
             proc.stdin.write(im.tobytes())
     finally: proc.stdin.close()
     if proc.wait()!=0:raise RuntimeError("Video encoding failed")
     audio.unlink()
     music.unlink()
     return dest
-def upload_private(path,story,publish_at=None):
+def render_collection(stories,out):
+    parts=[render(story,100+i,out,extended=True) for i,story in enumerate(stories[:3],1)]
+    listing=out/"collection.txt"
+    listing.write_text("".join("file '"+p.name+"'\n" for p in parts))
+    dest=out/"collection.mp4"
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(listing),"-vf","scale=404:720,pad=1280:720:(ow-iw)/2:0:color=0xB6DC85,setsar=1","-c:v","libx264","-preset","ultrafast","-crf","23","-c:a","aac","-movflags","+faststart",str(dest)],check=True)
+    for p in parts:p.unlink()
+    listing.unlink()
+    return dest
+def upload_private(path,story,publish_at=None,long_form=False):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
     if not raw:raise RuntimeError("Missing encrypted OAuth token")
     try:
@@ -338,17 +354,18 @@ def upload_private(path,story,publish_at=None):
     ids=[c["id"] for c in yt.channels().list(part="id",mine=True).execute().get("items",[])]
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
     print("Target channel verified", flush=True)
+    title=story[0]+("" if long_form else " #Shorts")
     status={"privacyStatus":"private","selfDeclaredMadeForKids":True}
     if publish_at is not None:
         uploads=yt.channels().list(part="contentDetails",mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
         recent=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50).execute().get("items",[])
-        if any(item["snippet"]["title"]==story[0]+" #Shorts" for item in recent):
+        if any(item["snippet"]["title"]==title for item in recent):
             print("Already uploaded:",story[0]);return
         if publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
             status["publishAt"]=publish_at.isoformat()
         else:
             status["privacyStatus"]="public"
-    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":story[0]+" #Shorts","description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
+    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
     print("Upload ID:",result["id"],"requested status:",status["privacyStatus"],"publishAt:",status.get("publishAt","none"))
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
@@ -371,7 +388,7 @@ if __name__=="__main__":
         print("Rendered",path)
         if args.private_test or args.daily:
             try:
-                publish_at=datetime.combine(today,time((8,11,15,19)[i-1] if len(selected)==4 else (8,13,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
+                publish_at=datetime.combine(today,time((8,11,16,19)[i-1] if len(selected)==4 else (8,11,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
                 upload_private(path,story,publish_at)
             except RuntimeError as exc:
                 raise SystemExit(str(exc)) from None
@@ -385,3 +402,12 @@ if __name__=="__main__":
                 raise SystemExit(f"YouTube API request failed: HTTP {exc.resp.status}; reason={safe}") from None
             except Exception as exc:
                 raise SystemExit("Private upload failed: " + type(exc).__name__) from None
+
+    if args.daily:
+        collection=render_collection(selected,Path("output"))
+        collection_story=(f"Three Animal Adventures: {selected[0][0]} and Friends",)
+        publish_at=datetime.combine(today,time(13),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc)
+        try:
+            upload_private(collection,collection_story,publish_at,long_form=True)
+        except Exception as exc:
+            raise SystemExit("Regular video upload failed: "+type(exc).__name__) from None
