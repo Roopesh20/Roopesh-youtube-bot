@@ -1,5 +1,7 @@
-name: Shorts render test
+name: Harshith daily Shorts
 on:
+  schedule:
+    - cron: '10 0 * * *'
   workflow_dispatch:
     inputs:
       private_upload:
@@ -25,21 +27,30 @@ jobs:
         run: |
           packages=()
           command -v ffmpeg >/dev/null || packages+=(ffmpeg)
-          command -v espeak >/dev/null || packages+=(espeak)
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || packages+=(fonts-dejavu-core)
           if (( ${#packages[@]} )); then
             sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
             sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends "${packages[@]}"
           fi
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt piper-tts==1.3.0
+        timeout-minutes: 4
+      - name: Download neural voice model
+        timeout-minutes: 3
+        run: python -m piper.download_voices en_US-ljspeech-medium
       - run: python -m py_compile bot.py
-      - if: ${{ !inputs.private_upload }}
+      - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.private_upload }}
         run: python bot.py
-      - if: ${{ inputs.private_upload }}
+      - if: ${{ github.event_name == 'workflow_dispatch' && inputs.private_upload }}
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python bot.py --private-test
+      - name: Publish three daily Shorts
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python bot.py --daily
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
           name: original-shorts
           path: output/*.mp4
