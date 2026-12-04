@@ -1,5 +1,6 @@
 import argparse, json, math, os, subprocess, wave
 from pathlib import Path
+from google.auth.transport.requests import Request
 from PIL import Image, ImageDraw, ImageFont
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -90,7 +91,11 @@ def render(story,index,out):
 def upload_private(path,story):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
     if not raw:raise RuntimeError("Missing encrypted OAuth token")
-    creds=Credentials.from_authorized_user_info(json.loads(raw))
+    try:
+        creds=Credentials.from_authorized_user_info(json.loads(raw), scopes=["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly"])
+        creds.refresh(Request())
+    except Exception:
+        raise RuntimeError("OAuth authorization failed; rotate or reauthorize the encrypted credential") from None
     yt=build("youtube","v3",credentials=creds,cache_discovery=False)
     ids=[c["id"] for c in yt.channels().list(part="id",mine=True).execute().get("items",[])]
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
@@ -103,4 +108,8 @@ if __name__=="__main__":
     for i,story in enumerate(STORIES[:1] if args.private_test else STORIES,1):
         path=render(story,i,Path("output"))
         print("Rendered",path)
-        if args.private_test:upload_private(path,story)
+        if args.private_test:
+            try:
+                upload_private(path,story)
+            except Exception:
+                raise SystemExit("Private upload failed; check OAuth consent, channel identity and YouTube API access.") from None
