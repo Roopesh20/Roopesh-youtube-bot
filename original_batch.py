@@ -86,8 +86,24 @@ def draw_scene(kind, w,h,t,p):
         for pts,c in [([(x,y-.15),(x-.13,y),(x,y)],"#F57876"),([(x,y-.15),(x+.13,y),(x,y)],"#FFD466"),([(x,y),(x-.13,y),(x,y+.15)],"#65BA9C"),([(x,y),(x+.13,y),(x,y+.15)],"#8E91DF")]:poly(pts,c)
         for j in range(3):ell((j*.36+t*.01)%1,.19,.09,.025,"#F7FAFF")
     return im
+LONG_STORIES={
+"ocean":[
+"Deep beneath the waves, a little lantern fish named Luma wakes up. The water is blue and quiet. Luma sees a tiny flash in the distance. What could it be?",
+"Another lantern fish swims closer. Its light shines like a little lamp. Lantern fish have special light producing organs. Luma follows the glowing fish through the water. More lights appear, one by one.",
+"The fish swim above a coral garden. The coral has many wonderful shapes. Luma watches the fish move together, turning gently to avoid bumping into each other. The ocean is full of amazing living things.",
+"Now the lantern fish swim into deeper water. Sunlight does not reach very far down here. Their little lights stand out in the darkness. Can you spot the glowing fish as they pass by?",
+"At last Luma returns to the coral garden. The whole school of fish gathers for one last beautiful parade. What a wonderful ocean adventure. Remember, our oceans are home to many creatures, and we can help keep their home clean."
+],
+"train":[
+"A little clockwork train named Tiko waits at the station. The sun is rising above the hills. Tiko has four bright wheels and a shiny blue window. Today is the day for a special trip.",
+"The station bell rings. Tiko rolls slowly along the track. The wheels turn round and round. Watch how the wheels move. Round shapes help things roll, while flat shapes can stay still.",
+"Outside the window, green hills pass by. Tiko notices clouds floating high in the sky. The track leads toward a bridge. Tiko slows down and follows the rails carefully.",
+"Across the bridge, a new station appears in the distance. Tiko can see the colorful platform. The train keeps moving at a steady pace. Soon it reaches the station and gently comes to a stop.",
+"What a lovely journey! Tiko rests beside the platform. Think about all the shapes you saw today. The wheels were circles, the windows were rectangles, and the hills were curved. Tomorrow there will be another adventure. Goodbye, little train."
+]}
 def render_concept(concept,index,out,long_form=False,smoke=False):
     title,kind,lines=concept
+    if long_form: lines=LONG_STORIES[kind]
     w,h=(960,540) if long_form else (540,960)
     fps=18
     out.mkdir(exist_ok=True)
@@ -95,7 +111,7 @@ def render_concept(concept,index,out,long_form=False,smoke=False):
     with wave.open(str(audio),"wb") as wav:narrator().synthesize_wav(" ".join(lines),wav)
     with wave.open(str(audio)) as wav: spoken=wav.getnframes()/wav.getframerate()
     duration=3 if smoke else max(22,math.ceil(spoken)+2)
-    if long_form and not smoke:duration=max(70,duration)
+    if long_form and not smoke:duration=max(60,duration)
     nursery_music(music,duration,index)
     cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=80,apad[v];[2:a]lowpass=f=2300,volume=0.12[m];[v][m]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.85:level=false[a]","-map","0:v","-map","[a]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
     font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",32 if long_form else 29)
@@ -116,17 +132,18 @@ def render_concept(concept,index,out,long_form=False,smoke=False):
     return dest
 def main():
     smoke="--smoke" in sys.argv
+    verify="--verify" in sys.argv
     zone=ZoneInfo("Asia/Kolkata")
     now=datetime.now(zone)
     target=now.date()+timedelta(days=1)
     # One genuinely new editorial batch only. Never recycle it on subsequent dates.
-    if not smoke and target.isoformat()!="2026-12-06":
+    if not (smoke or verify) and target.isoformat()!="2026-12-06":
         raise SystemExit("Fresh editorial batch required for "+target.isoformat())
     assert len({c[0] for c in CONCEPTS})==len({c[1] for c in CONCEPTS})==7
     for index,(hour,concept) in enumerate(zip((0,6,9,12,15,18,21),CONCEPTS),1):
         long_form=hour in (12,18)
         dest=render_concept(concept,index,Path("output"),long_form,smoke)
-        if not smoke:
+        if not (smoke or verify):
             publish=datetime.combine(target,time(hour),zone).astimezone(timezone.utc)
             upload_private(dest,(concept[0],),publish,long_form=long_form)
         dest.unlink()
