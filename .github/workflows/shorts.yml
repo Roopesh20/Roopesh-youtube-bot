@@ -1,5 +1,8 @@
 name: Harshith daily Shorts and stories
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shorts.yml']
   schedule:
     - cron: '0 17 * * *' # 22:30 IST, prepare the following day
   workflow_dispatch:
@@ -42,6 +45,11 @@ jobs:
         timeout-minutes: 3
         run: python -m piper.download_voices en_US-ljspeech-medium
       - run: python -m py_compile bot.py
+      - name: Automatic neural audio and animation smoke test
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          python -c 'from bot import space_short; from pathlib import Path; space_short(Path("output"))'
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json output/five-stars.mp4
       - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.private_upload && !inputs.public_upload }}
         run: python bot.py
       - if: ${{ github.event_name == 'workflow_dispatch' && inputs.private_upload && !inputs.public_upload }}
