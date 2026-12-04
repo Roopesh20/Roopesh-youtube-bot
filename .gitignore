@@ -1,0 +1,8 @@
+client_secrets.json
+token.json
+state.json
+run.lock
+output/
+.venv/
+__pycache__/
+*.log
