@@ -1,6 +1,8 @@
 import argparse, json, math, os, subprocess, wave
 from pathlib import Path
 from google.auth.transport.requests import Request
+from google.auth.exceptions import RefreshError
+from googleapiclient.errors import HttpError
 from PIL import Image, ImageDraw, ImageFont
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -94,11 +96,17 @@ def upload_private(path,story):
     try:
         creds=Credentials.from_authorized_user_info(json.loads(raw), scopes=["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly"])
         creds.refresh(Request())
+    except RefreshError as exc:
+        allowed = {"invalid_grant", "invalid_client", "unauthorized_client", "invalid_scope", "access_denied"}
+        code = next((v.get("error") for v in exc.args if isinstance(v, dict) and v.get("error") in allowed), "unknown")
+        raise RuntimeError("OAuth refresh failed: " + code) from None
     except Exception:
-        raise RuntimeError("OAuth authorization failed; rotate or reauthorize the encrypted credential") from None
+        raise RuntimeError("OAuth credential JSON invalid or incomplete") from None
     yt=build("youtube","v3",credentials=creds,cache_discovery=False)
+    print("OAuth refresh successful", flush=True)
     ids=[c["id"] for c in yt.channels().list(part="id",mine=True).execute().get("items",[])]
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
+    print("Target channel verified", flush=True)
     result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":story[0]+" #Shorts","description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":True}},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
     print("Private upload ID:",result["id"])
 if __name__=="__main__":
@@ -111,5 +119,15 @@ if __name__=="__main__":
         if args.private_test:
             try:
                 upload_private(path,story)
-            except Exception:
-                raise SystemExit("Private upload failed; check OAuth consent, channel identity and YouTube API access.") from None
+            except RuntimeError as exc:
+                raise SystemExit(str(exc)) from None
+            except HttpError as exc:
+                allowed = {"insufficientPermissions", "forbidden", "quotaExceeded", "uploadLimitExceeded", "accessNotConfigured", "youtubeSignupRequired", "invalidCategoryId", "invalidVideoMetadata", "authError", "channelNotFound", "dailyLimitExceeded"}
+                try:
+                    reasons = [e.get("reason") for e in json.loads(exc.content)["error"].get("errors", [])]
+                except Exception:
+                    reasons = []
+                safe = ",".join(v for v in reasons if v in allowed) or "unknown"
+                raise SystemExit(f"YouTube API request failed: HTTP {exc.resp.status}; reason={safe}") from None
+            except Exception as exc:
+                raise SystemExit("Private upload failed: " + type(exc).__name__) from None
