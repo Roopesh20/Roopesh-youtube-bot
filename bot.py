@@ -1,5 +1,8 @@
 import argparse, json, math, os, subprocess, wave
 from pathlib import Path
+from datetime import datetime, date, time, timedelta, timezone
+from zoneinfo import ZoneInfo
+from functools import lru_cache
 from google.auth.transport.requests import Request
 from google.auth.exceptions import RefreshError
 from googleapiclient.errors import HttpError
@@ -15,6 +18,203 @@ STORIES = [
  ("Milo Finds a Friend", "monkey", "bird", "A little bird cannot reach a berry.", "Milo bends a branch so the bird can reach.", "Helping is a wonderful way to make friends.", "berry"),
  ("Leo Helps a Turtle", "lion", "turtle", "A turtle stops beside a little stream.", "Leo rolls a flat stone into a safe crossing.", "Good friends help each other.", "stream"),
 ]
+DAILY_STORIES = [
+ [
+  "Ria's Rainy Rescue",
+  "elephant",
+  "rabbit",
+  "Ria hears a rabbit squeak when the rain begins.",
+  "She lifts a broad leaf and walks beside her new friend.",
+  "A little kindness can make someone feel safe.",
+  "rain"
+ ],
+ [
+  "Pip's Berry Gift",
+  "monkey",
+  "bird",
+  "Pip finds a ripe berry while a hungry bird watches.",
+  "He lowers the branch so they can share the fruit.",
+  "Sharing makes a snack twice as happy.",
+  "berry"
+ ],
+ [
+  "Tara's Stepping Stone",
+  "lion",
+  "turtle",
+  "Tara sees a turtle waiting beside a shallow stream.",
+  "She gently rolls a flat stone into the water.",
+  "Patience helps friends find their way.",
+  "stream"
+ ],
+ [
+  "Nila's Little Umbrella",
+  "elephant",
+  "rabbit",
+  "Nila spots a rabbit shivering under a rainy sky.",
+  "She holds a leafy umbrella over the rabbit first.",
+  "Look after friends when they need you.",
+  "rain"
+ ],
+ [
+  "Bobo Waits His Turn",
+  "monkey",
+  "bird",
+  "Bobo and a bird both want a juicy berry.",
+  "Bobo lowers the branch and lets the bird choose first.",
+  "Taking turns is a happy habit.",
+  "berry"
+ ],
+ [
+  "Sunny's Careful Crossing",
+  "lion",
+  "turtle",
+  "Sunny notices a turtle unsure about crossing the stream.",
+  "He places a stepping stone and waits nearby.",
+  "Never rush a friend who needs time.",
+  "stream"
+ ],
+ [
+  "The Leaf for Lulu",
+  "elephant",
+  "rabbit",
+  "Lulu the rabbit is worried about getting wet.",
+  "An elephant brings a wide green leaf to shelter her.",
+  "Small acts of care can bring big smiles.",
+  "rain"
+ ],
+ [
+  "Kiki's Thank You",
+  "monkey",
+  "bird",
+  "Kiki sees a bird looking for an afternoon snack.",
+  "She bends a berry branch toward the bird.",
+  "A cheerful thank you makes helping even sweeter.",
+  "berry"
+ ],
+ [
+  "A Bridge for Timo",
+  "lion",
+  "turtle",
+  "Timo the turtle wants to visit the other bank.",
+  "His lion friend rolls a smooth stone into the shallow water.",
+  "Working together makes hard things easier.",
+  "stream"
+ ],
+ [
+  "Mina Listens",
+  "elephant",
+  "rabbit",
+  "Mina notices a quiet rabbit standing in the rain.",
+  "She offers a leaf and stays close to listen.",
+  "Being a good friend starts with noticing.",
+  "rain"
+ ],
+ [
+  "The Berry Surprise",
+  "monkey",
+  "bird",
+  "A bird chirps sadly beside a high berry branch.",
+  "A monkey lowers the fruit within easy reach.",
+  "A thoughtful surprise can brighten a day.",
+  "berry"
+ ],
+ [
+  "Lenny's Gentle Help",
+  "lion",
+  "turtle",
+  "Lenny sees a turtle pause near a little stream.",
+  "He makes a stepping stone without pushing the turtle.",
+  "Gentle help is the best kind of help.",
+  "stream"
+ ],
+ [
+  "Rainy Day Team",
+  "elephant",
+  "rabbit",
+  "Two friends are caught in a sudden shower.",
+  "The elephant lifts a leaf and they shelter together.",
+  "Teamwork turns a rainy day into an adventure.",
+  "rain"
+ ],
+ [
+  "A Snack for Two",
+  "monkey",
+  "bird",
+  "A monkey spots one berry and a hungry little bird.",
+  "He lowers the branch and offers the bird a taste.",
+  "There is joy in giving.",
+  "berry"
+ ],
+ [
+  "The Patient Lion",
+  "lion",
+  "turtle",
+  "A turtle takes tiny steps toward the stream.",
+  "A lion sets a stone in place and waits for his friend.",
+  "Everyone learns at their own pace.",
+  "stream"
+ ],
+ [
+  "Daisy's Dry Ears",
+  "elephant",
+  "rabbit",
+  "Daisy the rabbit tries to keep her long ears dry.",
+  "Her elephant friend stretches a leaf over them both.",
+  "Friends can solve little problems together.",
+  "rain"
+ ],
+ [
+  "Chirp's Afternoon Treat",
+  "monkey",
+  "bird",
+  "Chirp cannot quite reach a berry above her head.",
+  "A monkey gently pulls the branch lower.",
+  "Helping someone feels wonderful.",
+  "berry"
+ ],
+ [
+  "The Smooth Stone",
+  "lion",
+  "turtle",
+  "A turtle looks for a steady place to cross.",
+  "A lion finds a flat stone and rolls it into the shallow stream.",
+  "Think carefully before you act.",
+  "stream"
+ ],
+ [
+  "A Shelter for Poppy",
+  "elephant",
+  "rabbit",
+  "Poppy sees dark clouds and feels a little nervous.",
+  "An elephant lifts a leaf to make a cozy shelter.",
+  "Being together can make worries smaller.",
+  "rain"
+ ],
+ [
+  "Mango's Kind Choice",
+  "monkey",
+  "bird",
+  "Mango the monkey discovers a berry beside a little bird.",
+  "He bends the branch and offers the bird the first bite.",
+  "Choosing kindness is always a good idea.",
+  "berry"
+ ],
+ [
+  "The Friendly Riverbank",
+  "lion",
+  "turtle",
+  "A turtle waits on the grassy riverbank.",
+  "A lion makes a little stepping stone and watches patiently.",
+  "Good friends help without rushing.",
+  "stream"
+ ]
+]
+
+@lru_cache(maxsize=1)
+def narrator():
+    from piper import PiperVoice
+    return PiperVoice.load("en_US-ljspeech-medium.onnx")
+
 def font(n):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",n)
 def animal(d,x,y,kind,scale=1):
@@ -84,11 +284,12 @@ def render(story,index,out):
     out.mkdir(exist_ok=True)
     dest=out/f"story-{index}.mp4"
     audio=out/f"voice-{index}.wav"
-    subprocess.run(["espeak","-s","140","-w",str(audio),f"{title}. {a} {b} {c}"],check=True)
+    with wave.open(str(audio),"wb") as wav:
+        narrator().synthesize_wav(f"{title}. {a} {b} {c}",wav)
     with wave.open(str(audio)) as wav: duration=max(17,math.ceil(wav.getnframes()/wav.getframerate())+1)
     music=out/f"music-{index}.wav"
     nursery_music(music,duration,index)
-    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=85,lowpass=f=7000,volume=0.85,apad[voice];[2:a]volume=0.32[bg];[voice][bg]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.9[mix]","-map","0:v","-map","[mix]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=85,lowpass=f=7000,acompressor=threshold=0.125:ratio=2:attack=15:release=150,volume=1.15,afade=t=in:d=0.08,apad[voice];[2:a]lowpass=f=2500,volume=0.16,afade=t=in:d=0.3[bg];[voice][bg]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.85:level=false[mix]","-map","0:v","-map","[mix]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     try:
         for i in range(duration*FPS):
@@ -120,7 +321,7 @@ def render(story,index,out):
     audio.unlink()
     music.unlink()
     return dest
-def upload_private(path,story):
+def upload_private(path,story,publish_at=None):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
     if not raw:raise RuntimeError("Missing encrypted OAuth token")
     try:
@@ -137,18 +338,37 @@ def upload_private(path,story):
     ids=[c["id"] for c in yt.channels().list(part="id",mine=True).execute().get("items",[])]
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
     print("Target channel verified", flush=True)
-    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":story[0]+" #Shorts","description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":True}},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
-    print("Private upload ID:",result["id"])
+    status={"privacyStatus":"private","selfDeclaredMadeForKids":True}
+    if publish_at is not None:
+        uploads=yt.channels().list(part="contentDetails",mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        recent=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50).execute().get("items",[])
+        if any(item["snippet"]["title"]==story[0]+" #Shorts" for item in recent):
+            print("Already uploaded:",story[0]);return
+        if publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
+            status["publishAt"]=publish_at.isoformat()
+        else:
+            status["privacyStatus"]="public"
+    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":story[0]+" #Shorts","description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
+    print("Upload ID:",result["id"],"requested status:",status["privacyStatus"],"publishAt:",status.get("publishAt","none"))
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--private-test",action="store_true")
+    parser.add_argument("--daily",action="store_true")
     args=parser.parse_args()
-    for i,story in enumerate(STORIES[:1] if args.private_test else STORIES,1):
+    today=datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    offset=(today-date(2026,12,5)).days*3
+    selected=STORIES[:1] if args.private_test else STORIES
+    if args.daily:
+        if offset<0 or offset+3>len(DAILY_STORIES):
+            raise SystemExit("No fresh stories for today; replenish DAILY_STORIES before publishing.")
+        selected=DAILY_STORIES[offset:offset+3]
+    for i,story in enumerate(selected,1):
         path=render(story,i,Path("output"))
         print("Rendered",path)
-        if args.private_test:
+        if args.private_test or args.daily:
             try:
-                upload_private(path,story)
+                publish_at=datetime.combine(today,time((8,13,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
+                upload_private(path,story,publish_at)
             except RuntimeError as exc:
                 raise SystemExit(str(exc)) from None
             except HttpError as exc:
