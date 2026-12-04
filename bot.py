@@ -356,18 +356,22 @@ if __name__=="__main__":
     parser.add_argument("--daily",action="store_true")
     args=parser.parse_args()
     today=datetime.now(ZoneInfo("Asia/Kolkata")).date()
-    offset=(today-date(2026,12,5)).days*3
+    # Minimum three; allow an extra approved story per day when the library supports it.
+    daily_counts=(4,3,4,3,4,3)
+    day=(today-date(2026,12,5)).days
+    offset=sum(daily_counts[:day]) if 0<=day<len(daily_counts) else -1
+    count=daily_counts[day] if 0<=day<len(daily_counts) else 0
     selected=STORIES[:1] if args.private_test else STORIES
     if args.daily:
-        if offset<0 or offset+3>len(DAILY_STORIES):
+        if offset<0 or count<3 or offset+count>len(DAILY_STORIES):
             raise SystemExit("No fresh stories for today; replenish DAILY_STORIES before publishing.")
-        selected=DAILY_STORIES[offset:offset+3]
+        selected=DAILY_STORIES[offset:offset+count]
     for i,story in enumerate(selected,1):
         path=render(story,i,Path("output"))
         print("Rendered",path)
         if args.private_test or args.daily:
             try:
-                publish_at=datetime.combine(today,time((8,13,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
+                publish_at=datetime.combine(today,time((8,11,15,19)[i-1] if len(selected)==4 else (8,13,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
                 upload_private(path,story,publish_at)
             except RuntimeError as exc:
                 raise SystemExit(str(exc)) from None
