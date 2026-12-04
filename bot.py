@@ -364,7 +364,8 @@ def upload_private(path,story,publish_at=None,long_form=False):
         if publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
             status["publishAt"]=publish_at.isoformat()
         else:
-            status["privacyStatus"]="public"
+            print("Missed publishing window; skipping:",title,flush=True)
+            return
     result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
     print("Upload ID:",result["id"],"requested status:",status["privacyStatus"],"publishAt:",status.get("publishAt","none"))
 if __name__=="__main__":
@@ -372,23 +373,20 @@ if __name__=="__main__":
     parser.add_argument("--private-test",action="store_true")
     parser.add_argument("--daily",action="store_true")
     args=parser.parse_args()
-    today=datetime.now(ZoneInfo("Asia/Kolkata")).date()
-    # Minimum three; allow an extra approved story per day when the library supports it.
-    daily_counts=(4,3,4,3,4,3)
+    today=datetime.now(ZoneInfo("Asia/Kolkata")).date()+timedelta(days=1) if args.daily else datetime.now(ZoneInfo("Asia/Kolkata")).date()
     day=(today-date(2026,12,5)).days
-    offset=sum(daily_counts[:day]) if 0<=day<len(daily_counts) else -1
-    count=daily_counts[day] if 0<=day<len(daily_counts) else 0
+    offset=day*5
     selected=STORIES[:1] if args.private_test else STORIES
     if args.daily:
-        if offset<0 or count<3 or offset+count>len(DAILY_STORIES):
-            raise SystemExit("No fresh stories for today; replenish DAILY_STORIES before publishing.")
-        selected=DAILY_STORIES[offset:offset+count]
+        if offset<0 or offset+5>len(DAILY_STORIES):
+            raise SystemExit("No fresh five-story batch; replenish DAILY_STORIES before publishing.")
+        selected=DAILY_STORIES[offset:offset+5]
     for i,story in enumerate(selected,1):
         path=render(story,i,Path("output"))
         print("Rendered",path)
         if args.private_test or args.daily:
             try:
-                publish_at=datetime.combine(today,time((8,11,16,19)[i-1] if len(selected)==4 else (8,11,19)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
+                publish_at=datetime.combine(today,time((0,6,9,15,21)[i-1]),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc) if args.daily else None
                 upload_private(path,story,publish_at)
             except RuntimeError as exc:
                 raise SystemExit(str(exc)) from None
@@ -404,10 +402,13 @@ if __name__=="__main__":
                 raise SystemExit("Private upload failed: " + type(exc).__name__) from None
 
     if args.daily:
-        collection=render_collection(selected,Path("output"))
-        collection_story=(f"Three Animal Adventures: {selected[0][0]} and Friends",)
-        publish_at=datetime.combine(today,time(13),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc)
-        try:
-            upload_private(collection,collection_story,publish_at,long_form=True)
-        except Exception as exc:
-            raise SystemExit("Regular video upload failed: "+type(exc).__name__) from None
+        for hour,group in [(12,selected[:3]),(18,selected[2:5])]:
+            collection=render_collection(group,Path("output"))
+            collection_story=(f"Three Animal Adventures: {group[0][0]} and Friends",)
+            publish_at=datetime.combine(today,time(hour),ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc)
+            try:
+                upload_private(collection,collection_story,publish_at,long_form=True)
+            except Exception as exc:
+                raise SystemExit("Regular video upload failed: "+type(exc).__name__) from None
+            finally:
+                collection.unlink(missing_ok=True)
