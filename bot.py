@@ -337,7 +337,7 @@ def render_collection(stories,out):
     for p in parts:p.unlink()
     listing.unlink()
     return dest
-def upload_private(path,story,publish_at=None,long_form=False):
+def upload_private(path,story,publish_at=None,long_form=False,public_now=False):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
     if not raw:raise RuntimeError("Missing encrypted OAuth token")
     try:
@@ -355,24 +355,96 @@ def upload_private(path,story,publish_at=None,long_form=False):
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
     print("Target channel verified", flush=True)
     title=story[0]+("" if long_form else " #Shorts")
-    status={"privacyStatus":"private","selfDeclaredMadeForKids":True}
-    if publish_at is not None:
+    status={"privacyStatus":"public" if public_now else "private","selfDeclaredMadeForKids":True}
+    if publish_at is not None or public_now:
         uploads=yt.channels().list(part="contentDetails",mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
         recent=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50).execute().get("items",[])
         if any(item["snippet"]["title"]==title for item in recent):
             print("Already uploaded:",story[0]);return
-        if publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
+        if public_now:
+            pass
+        elif publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
             status["publishAt"]=publish_at.isoformat()
         else:
             print("Missed publishing window; skipping:",title,flush=True)
             return
     result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
-    print("Upload ID:",result["id"],"requested status:",status["privacyStatus"],"publishAt:",status.get("publishAt","none"))
+    print("Upload ID:",result["id"],"actual status:",result.get("status",{}).get("privacyStatus","unknown"),"publishAt:",result.get("status",{}).get("publishAt","none"))
+def space_short(out):
+    import numpy as np
+    out.mkdir(exist_ok=True)
+    title="Can You Count Five Stars?"
+    lines=["Look! A tiny rocket is flying through space.","One, two, three, four, five shining stars!","Five stars! You did it. Wave goodbye to the moon!"]
+    audio=out/"space-voice.wav"
+    with wave.open(str(audio),"wb") as wav:
+        narrator().synthesize_wav(" ".join(lines),wav)
+    with wave.open(str(audio)) as wav:
+        duration=max(18,math.ceil(wav.getnframes()/wav.getframerate())+2)
+    music=out/"space-music.wav"
+    nursery_music(music,duration,3)
+    dest=out/"five-stars.mp4"
+    bg=Image.new("RGB",(W,H))
+    d=ImageDraw.Draw(bg)
+    for y in range(H):
+        u=y/H
+        d.line((0,y,W,y),fill=(int(15+28*u),int(19+11*u),int(58+52*u)))
+    for j in range(74):
+        x=(j*137+27)%W;y=(j*193+31)%H;r=1+j%3
+        d.ellipse((x-r,y-r,x+r,y+r),fill="#9FAFE9")
+    def star(d,x,y,r,col):
+        pts=[(x+math.cos(-math.pi/2+k*math.pi/5)*r*(1 if k%2==0 else .45),y+math.sin(-math.pi/2+k*math.pi/5)*r*(1 if k%2==0 else .45)) for k in range(10)]
+        d.polygon(pts,fill=col)
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=80,acompressor=threshold=0.125:ratio=2,apad[v];[2:a]lowpass=f=2300,volume=0.12,afade=t=in:d=0.4[m];[v][m]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.85:level=false[a]","-map","0:v","-map","[a]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
+    p=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    try:
+        for i in range(duration*FPS):
+            t=i/FPS
+            im=bg.copy();d=ImageDraw.Draw(im)
+            phase=t/duration
+            if phase<.27:
+                x=360+60*math.sin(t);y=850-int(400*phase/.27)
+                d.polygon([(x-90,y+85),(x-140,y+155),(x-60,y+135)],fill="#FA8D91")
+                d.polygon([(x+90,y+85),(x+140,y+155),(x+60,y+135)],fill="#FA8D91")
+                d.ellipse((x-95,y-150,x+95,y+140),fill="#F4F3FF")
+                d.polygon([(x-66,y-106),(x,y-220),(x+66,y-106)],fill="#FF937C")
+                d.ellipse((x-47,y-75,x+47,y+19),fill="#6DCDF0",outline="#546EAB",width=9)
+                d.polygon([(x-45,y+135),(x+45,y+135),(x,y+205+15*math.sin(t*12))],fill="#FFD166")
+                caption(d,"Let's fly!",100,58)
+            elif phase<.78:
+                n=min(5,1+int((phase-.27)/.51*5))
+                for k in range(n):
+                    x,y=[(190,390),(530,390),(360,610),(190,830),(530,830)][k]
+                    star(d,x,y,76+5*math.sin(t*3+k),"#FFD166")
+                    d.text((x,y),str(k+1),font=font(38),anchor="mm",fill="#332653")
+                caption(d,"Count the stars!",100,52)
+                d.text((360,1040),str(n),font=font(104),anchor="mm",fill="#FFFFFF")
+            else:
+                d.ellipse((190,350,530,690),fill="#F9E8AD")
+                d.ellipse((230,395,278,443),fill="#DFC88C")
+                d.ellipse((445,540,500,595),fill="#DFC88C")
+                for k in range(5):
+                    star(d,90+k*135,850,43+4*math.sin(t*3+k),"#FFD166")
+                caption(d,"Five stars! Well done!",105,48)
+                caption(d,"Goodbye, moon!",1050,42)
+            p.stdin.write(im.tobytes())
+    finally:p.stdin.close()
+    if p.wait()!=0:raise RuntimeError("Space render failed")
+    audio.unlink();music.unlink()
+    return dest,(title,)
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--private-test",action="store_true")
     parser.add_argument("--daily",action="store_true")
+    parser.add_argument("--public-now",action="store_true")
     args=parser.parse_args()
+    if args.public_now:
+        path,story=space_short(Path("output"))
+        try:
+            upload_private(path,story,public_now=True)
+        except Exception as exc:
+            raise SystemExit("Public upload failed: "+type(exc).__name__) from None
+        raise SystemExit(0)
     today=datetime.now(ZoneInfo("Asia/Kolkata")).date()+timedelta(days=1) if args.daily else datetime.now(ZoneInfo("Asia/Kolkata")).date()
     day=(today-date(2026,12,5)).days
     offset=day*5
