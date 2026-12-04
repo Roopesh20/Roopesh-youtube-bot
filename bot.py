@@ -52,6 +52,33 @@ def caption(d,s,y,size):
     lines.append(line)
     for i,l in enumerate(lines):
         d.text((W/2,y+i*(size+12)),l,font=f,anchor="mt",fill="#fff",stroke_width=3,stroke_fill="#264c47")
+def nursery_music(path,duration,index):
+    # Public-domain melodies, synthesized locally; no third-party recordings.
+    import numpy as np
+    melodies = [
+        [60,60,67,67,69,69,67,None,65,65,64,64,62,62,60,None],
+        [64,62,60,62,64,64,64,None,62,62,62,None,64,67,67,None],
+        [60,62,64,60,60,62,64,60,64,65,67,None,64,65,67,None],
+    ]
+    rate=22050
+    beat=.43
+    notes=melodies[(index-1)%len(melodies)]
+    samples=np.zeros(int(duration*rate),dtype=np.float64)
+    for k in range(math.ceil(duration/beat)):
+        start=int(k*beat*rate)
+        note=notes[k%len(notes)]
+        if note is None: continue
+        count=min(int(beat*rate),len(samples)-start)
+        if count<=0: break
+        t=np.arange(count)/rate
+        f=440*2**((note-69)/12)
+        env=np.minimum(t/.018,1)*np.exp(-4*t)*np.minimum((count/rate-t)/.04,1)
+        samples[start:start+count]+=.48*env*(np.sin(2*np.pi*f*t)+.23*np.sin(4*np.pi*f*t)+.09*np.sin(6*np.pi*f*t))
+    fade=min(int(.35*rate),len(samples)//2)
+    if fade: samples[-fade:]*=np.linspace(1,0,fade)
+    with wave.open(str(path),"wb") as wav:
+        wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(rate)
+        wav.writeframes((np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
 def render(story,index,out):
     title,hero,friend,a,b,c,prop=story
     out.mkdir(exist_ok=True)
@@ -59,7 +86,9 @@ def render(story,index,out):
     audio=out/f"voice-{index}.wav"
     subprocess.run(["espeak","-s","140","-w",str(audio),f"{title}. {a} {b} {c}"],check=True)
     with wave.open(str(audio)) as wav: duration=max(17,math.ceil(wav.getnframes()/wav.getframerate())+1)
-    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-af","apad","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
+    music=out/f"music-{index}.wav"
+    nursery_music(music,duration,index)
+    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(audio),"-i",str(music),"-filter_complex","[1:a]highpass=f=85,lowpass=f=7000,volume=0.85,apad[voice];[2:a]volume=0.32[bg];[voice][bg]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.9[mix]","-map","0:v","-map","[mix]","-t",str(duration),"-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(dest)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     try:
         for i in range(duration*FPS):
@@ -89,6 +118,7 @@ def render(story,index,out):
     finally: proc.stdin.close()
     if proc.wait()!=0:raise RuntimeError("Video encoding failed")
     audio.unlink()
+    music.unlink()
     return dest
 def upload_private(path,story):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
