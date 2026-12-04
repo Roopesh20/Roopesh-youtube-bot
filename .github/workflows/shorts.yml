@@ -2,7 +2,7 @@ name: Harshith daily Shorts and stories
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/shorts.yml']
+    paths: ['.github/workflows/shorts.yml', 'original_batch.py']
   schedule:
     - cron: '0 17 * * *' # 22:30 IST, prepare the following day
   workflow_dispatch:
@@ -44,12 +44,10 @@ jobs:
       - name: Download neural voice model
         timeout-minutes: 3
         run: python -m piper.download_voices en_US-ljspeech-medium
-      - run: python -m py_compile bot.py
-      - name: Automatic neural audio and animation smoke test
+      - run: python -m py_compile bot.py original_batch.py
+      - name: Verify all seven new videos without publishing
         if: ${{ github.event_name == 'push' }}
-        run: |
-          python -c 'from bot import space_short; from pathlib import Path; space_short(Path("output"))'
-          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json output/five-stars.mp4
+        run: python original_batch.py --verify
       - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.private_upload && !inputs.public_upload }}
         run: python bot.py
       - if: ${{ github.event_name == 'workflow_dispatch' && inputs.private_upload && !inputs.public_upload }}
@@ -65,7 +63,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' }}
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
-        run: python bot.py --daily
+        run: python original_batch.py
       - uses: actions/upload-artifact@v4
         if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
