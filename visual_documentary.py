@@ -32,9 +32,10 @@ def photos(query,folder,used,limit=8):
             with Image.open(path) as im:
                 if min(im.size)<350:continue
                 im.verify()
+            artist=" ".join(clean(meta.get("Artist",{}).get("value","")).split())
+            credit=f"{page['title']} — {artist or 'Creator not specified'}, {license}, https://commons.wikimedia.org/?curid={key}"
+            if len(textwrap.wrap(credit,95))>6:continue
             used.update((key,digest))
-            artist=clean(meta.get("Artist",{}).get("value",""))[:180]
-            credit=f"{page['title']} — {artist or 'Wikimedia Commons contributors'}, {license}, {info.get('descriptionurl','')}"
             result.append((path,credit))
             if len(result)>=limit:break
         except Exception:continue
@@ -77,8 +78,8 @@ def render(entry,folder):
             wrapped=textwrap.wrap(line,61)
             h=38*len(wrapped)+30;d.rectangle((0,720-h,1280,720),fill="#101a28")
             for k,l in enumerate(wrapped):d.text((40,720-h+12+38*k),l,font=font(27),fill="white")
-            credit_lines=textwrap.wrap(credit,110)
-            if len(credit_lines)>5:raise RuntimeError("Attribution too long for legible frame")
+            credit_lines=textwrap.wrap(credit,95)
+            if len(credit_lines)>6:raise RuntimeError("Attribution preflight invariant failed")
             d.rectangle((0,84,1280,90+22*len(credit_lines)),fill="#101a28")
             for k,c in enumerate(credit_lines):d.text((24,87+22*k),c,font=font(16),fill="#e2e8f0")
             still=folder/f"scene-{i}-{j}.png";im.save(still)
