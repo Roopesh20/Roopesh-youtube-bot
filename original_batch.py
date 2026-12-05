@@ -137,17 +137,22 @@ def main():
     now=datetime.now(zone)
     target=now.date()+timedelta(days=1)
     # Explicit recovery of this batch only, on its own publication date.
-    if '--recover-dec06' in sys.argv and now.date().isoformat()=='2026-12-06':
+    if ('--recover-dec06' in sys.argv or '--recover-missed-dec06' in sys.argv) and now.date().isoformat()=='2026-12-06':
         target=now.date()
     # One genuinely new editorial batch only. Never recycle it on subsequent dates.
     if not (smoke or verify) and target.isoformat()!="2026-12-06":
         raise SystemExit("Fresh editorial batch required for "+target.isoformat())
     assert len({c[0] for c in CONCEPTS})==len({c[1] for c in CONCEPTS})==7
     for index,(hour,concept) in enumerate(zip((0,6,9,12,15,18,21),CONCEPTS),1):
+        if '--recover-missed-dec06' in sys.argv and index!=1: continue
         long_form=hour in (12,18)
         dest=render_concept(concept,index,Path("output"),long_form,smoke)
         if not (smoke or verify):
             publish=datetime.combine(target,time(hour),zone).astimezone(timezone.utc)
-            upload_private(dest,(concept[0],),publish,long_form=long_form)
+            if '--recover-missed-dec06' in sys.argv:
+                if index==1 and target.isoformat()=='2026-12-06' and publish<datetime.now(timezone.utc):
+                    upload_private(dest,(concept[0],),long_form=long_form,public_now=True)
+            else:
+                upload_private(dest,(concept[0],),publish,long_form=long_form)
         dest.unlink()
 if __name__=="__main__":main()
