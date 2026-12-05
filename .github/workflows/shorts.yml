@@ -83,3 +83,5 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
 
 # Retry four validated expanded documentary scripts.
+
+# Two immediate public documentaries requested December 5; other slots unchanged.
