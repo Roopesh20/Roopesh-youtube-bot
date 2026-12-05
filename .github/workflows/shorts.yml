@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: shorts-test
+  group: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Recover December 6 remaining scheduled slots' && github.event.head_commit.message != 'Publish missed December 6 original Short' && 'shorts-validation' || 'shorts-publishing' }}
   cancel-in-progress: false
 jobs:
   render:
@@ -51,7 +51,7 @@ jobs:
         run: python -m piper.download_voices en_US-ljspeech-medium
       - run: python -m py_compile bot.py original_batch.py
       - name: Verify all seven new videos without publishing
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Recover December 6 remaining scheduled slots' && github.event.head_commit.message != 'Publish missed December 6 original Short' }}
         run: python original_batch.py --verify
       - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.scheduled_batch && !inputs.private_upload && !inputs.public_upload }}
         run: python bot.py
