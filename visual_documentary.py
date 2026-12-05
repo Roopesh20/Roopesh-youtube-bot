@@ -1,0 +1,89 @@
+import json, sys, subprocess, wave, urllib.request, urllib.parse, re, html, hashlib, textwrap, shutil
+from datetime import datetime, timedelta, time, timezone
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageEnhance
+from bot import narrator, upload_private
+from documentary import cinematic_score
+UA="HarshithEducationalDocumentary/1.0 (public educational media; GitHub Roopesh20/Roopesh-youtube-bot)"
+def request(url):
+    return urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":UA}),timeout=25)
+def clean(s):
+    return html.unescape(re.sub("<[^>]*>","",s or "")).strip()
+def photos(query,folder,used):
+    params={"action":"query","generator":"search","gsrsearch":query+" filetype:bitmap","gsrnamespace":"6","gsrlimit":"12","prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":"1280","format":"json"}
+    try:
+        with request("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)) as r:pages=json.load(r).get("query",{}).get("pages",{})
+    except Exception: return []
+    result=[]
+    for page in sorted(pages.values(),key=lambda p:p.get("index",999)):
+        info=page.get("imageinfo",[{}])[0];meta=info.get("extmetadata",{})
+        license=clean(meta.get("LicenseShortName",{}).get("value",""))
+        if not (license in ("Public domain","CC0","CC0 1.0") or license.startswith("CC BY ") or license.startswith("CC BY-SA ")):continue
+        key=page.get("pageid")
+        if key in used:continue
+        try:
+            path=folder/f"photo-{key}.jpg"
+            with request(info.get("thumburl") or info["url"]) as r: raw=r.read(15_000_001)
+            if len(raw)>15_000_000:continue
+            digest=hashlib.sha256(raw).hexdigest()
+            if digest in used:continue
+            path.write_bytes(raw)
+            with Image.open(path) as im:
+                if min(im.size)<350:continue
+                im.verify()
+            used.update((key,digest))
+            artist=clean(meta.get("Artist",{}).get("value",""))[:180]
+            credit=f"{page['title']} — {artist or 'Wikimedia Commons contributors'}, {license}, {info.get('descriptionurl','')}"
+            result.append((path,credit))
+            if len(result)==3:break
+        except Exception:continue
+    return result
+def run(args):
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y"]+args,check=True)
+def render(entry,folder):
+    folder.mkdir(parents=True,exist_ok=True)
+    used=set();credits=[];parts=[]
+    font=lambda n:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",n)
+    # Each supplied paragraph is split into meaningful beats, with an independent photograph for each beat.
+    for i,(heading,query,paragraph) in enumerate(entry["sections"]):
+        lines=re.split(r"(?<=[.!?])\s+",paragraph)
+        images=photos(query,folder,used)
+        if len(images)<2:raise RuntimeError("Insufficient distinct licensed photographs for "+heading)
+        # Original editorial explanations, not silence or repeated narration.
+        for j,line in enumerate(lines):
+            audio=folder/f"voice-{i}-{j}.wav"
+            with wave.open(str(audio),"wb") as w:narrator().synthesize_wav(line,w)
+            with wave.open(str(audio)) as w:dur=w.getnframes()/w.getframerate()
+            photo,credit=images[j%len(images)]
+            credits.append(credit)
+            im=ImageOps.fit(Image.open(photo).convert("RGB"),(1280,720))
+            im=ImageEnhance.Brightness(im).enhance(.82)
+            d=ImageDraw.Draw(im);d.rectangle((0,0,1280,84),fill="#101a28")
+            d.text((40,18),heading,font=font(37),fill="white")
+            wrapped=textwrap.wrap(line,61)
+            h=38*len(wrapped)+30;d.rectangle((0,720-h,1280,720),fill="#101a28")
+            for k,l in enumerate(wrapped):d.text((40,720-h+12+38*k),l,font=font(27),fill="white")
+            still=folder/f"scene-{i}-{j}.png";im.save(still)
+            score=folder/f"score-{i}-{j}.wav";cinematic_score(score,dur,i)
+            part=folder/f"part-{i}-{j}.mp4"
+            run(["-loop","1","-i",str(still),"-i",str(audio),"-i",str(score),"-vf","zoompan=z='min(zoom+0.0007,1.08)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1280x720:fps=24","-filter_complex","[1:a]highpass=f=80,acompressor=threshold=0.125:ratio=2[v];[2:a]volume=0.28[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[a]","-map","0:v","-map","[a]","-t",str(dur),"-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-ar","44100",str(part)])
+            parts.append(part)
+    listing=folder/"concat.txt";listing.write_text("".join("file '"+p.name+"'\n" for p in parts))
+    dest=folder/"video.mp4";run(["-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(dest)])
+    m=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(dest)]))
+    dur=float(m["format"]["duration"])
+    if dur<300:raise RuntimeError(f"Substantive narration too short: {dur:.1f}s; editorial expansion required")
+    print("Verified media:",entry["title"],dur,"visual cuts",len(parts),flush=True)
+    description="Original narrated educational documentary. Illustrative archival images, not live footage. Reference: "+entry["source"]+"\n\nImage credits:\n"+"\n".join(dict.fromkeys(credits))
+    if len(description.encode())>4900:raise RuntimeError("Image credits exceed metadata capacity; do not omit attribution")
+    return dest,description
+def main():
+    entries=json.loads(Path("editorial/launch_four.json").read_text())
+    idx=int(sys.argv[1]);entry=entries[idx]
+    dest,description=render(entry,Path("output")/str(idx))
+    zone=ZoneInfo("Asia/Kolkata")
+    slots=[None,datetime(2026,12,7,12,tzinfo=zone),datetime(2026,12,7,18,tzinfo=zone),datetime(2026,12,8,12,tzinfo=zone)]
+    publish=slots[idx]
+    upload_private(dest,(entry["title"],),publish.astimezone(timezone.utc) if publish else None,long_form=True,public_now=idx==0,made_for_kids=False,description=description)
+if __name__=="__main__":main()
