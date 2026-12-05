@@ -89,3 +89,5 @@ jobs:
 # Publish expanded and attributed documentaries.
 
 # Retry with expanded chapter-specific image search.
+
+# Attribution preflight before rendering.
