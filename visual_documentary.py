@@ -54,6 +54,9 @@ def render(entry,folder):
         for j,line in enumerate(lines):
             audio=folder/f"voice-{i}-{j}.wav"
             with wave.open(str(audio),"wb") as w:narrator().synthesize_wav(line,w)
+            paced=folder/f"paced-{i}-{j}.wav"
+            run(["-i",str(audio),"-af","atempo=0.90",str(paced)])
+            audio=paced
             with wave.open(str(audio)) as w:dur=w.getnframes()/w.getframerate()
             photo,credit=images[j%len(images)]
             credits.append(credit)
