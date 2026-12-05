@@ -17,9 +17,46 @@ SCENES=[
 ("Could it really happen?","moon","The Moon raises tides on Earth, and tidal interactions gradually transfer angular momentum from Earth's rotation to the Moon's orbit. Measurements show that the Moon is receding by a few centimeters per year. Earth's rotation changes slowly and also varies for other reasons. None of this implies an imminent stop. An instantaneous halt would require an extraordinary external interaction, and the simple thought experiment ignores the energy and forces such an interaction would involve. There is no known natural process that is about to stop Earth in its tracks."),
 ("What the experiment teaches us","rotation","The most useful conclusion is not a dramatic prediction of the end of the world. It is that rotation connects everyday time, planetary shape, atmospheric circulation and the behavior of moving objects. A single physical property influences systems that might otherwise seem unrelated. The next time you watch the Sun rise, remember that the apparent movement is largely a consequence of the planet turning beneath you. The ground feels still, yet it is carrying you around Earth's axis. That quiet motion is part of what makes our planet the world we know.")
 ]
+def cinematic_assets(out):
+    import urllib.request
+    # NASA astronaut photography, direct archive files; fail closed if unavailable.
+    ids=["AS17-148-22727","AS08-14-2383","AS11-44-6549","AS17-152-23388"]
+    urls=["https://images-assets.nasa.gov/image/"+x+"/"+x+"~orig.jpg" for x in ids]
+    images=[]
+    for j,url in enumerate(urls):
+        try:
+            path=out/f"nasa{j}.jpg"
+            with urllib.request.urlopen(url,timeout=25) as response: path.write_bytes(response.read(25_000_000))
+            with Image.open(path) as im:
+                im.verify()
+            images.append(path)
+        except Exception:
+            print("NASA asset unavailable:",ids[j],flush=True)
+    if len(images)<2:raise RuntimeError("Insufficient verified NASA photographs")
+    return images
+
+def cinematic_score(path,duration,chapter):
+    import numpy as np
+    rate=22050
+    t=np.arange(int(rate*duration))/rate
+    beat=0.64
+    phase=t%beat
+    bass=np.sin(2*np.pi*55*t)*np.exp(-phase*8)
+    pulse=np.sin(2*np.pi*(46*phase-18*phase**2))*np.exp(-phase*15)
+    roots=[55,65.406,49,58.27]
+    root=roots[chapter%4]
+    pad=sum(np.sin(2*np.pi*root*k*t+0.35*np.sin(2*np.pi*0.12*t)) for k in (2,3,4.75))/3
+    shimmer=np.sin(2*np.pi*root*8*t)*np.sin(np.pi*(t%(beat*4))/(beat*4))**2
+    env=np.minimum(t/1.5,1)*np.minimum(np.maximum(duration-t,0)/1.5,1)
+    mix=(0.22*bass+0.32*pulse+0.23*pad+0.035*shimmer)*env
+    with wave.open(str(path),"wb") as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes((mix*32767).astype("<i2").tobytes())
+
 def render(title,scenes,out):
     out.mkdir(exist_ok=True)
     parts=[]
+    revised='--remaster' in sys.argv
+    photos=cinematic_assets(out) if revised else []
     f=lambda n:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",n)
     for i,(heading,kind,words) in enumerate(scenes):
         audio=out/f"voice{i}.wav"
@@ -49,9 +86,27 @@ def render(title,scenes,out):
             if kind in ("latitude","rotation","weather","ocean"):
                 for y in (285,365,445):d.ellipse((445,y-32,835,y+32),outline="#a3d9ef",width=3)
             d.line((580,580,700,150),fill="#e8e8ef",width=3)
+        if revised:
+            from PIL import ImageOps, ImageEnhance
+            photo=Image.open(photos[i%len(photos)]).convert("RGB")
+            backdrop=ImageOps.fit(photo,(1280,720))
+            backdrop=ImageEnhance.Brightness(backdrop).enhance(.65)
+            im=backdrop
+            panel=ImageOps.contain(photo,(690,510))
+            im.paste(panel,(1280-panel.width-55,120+(510-panel.height)//2))
+            d=ImageDraw.Draw(im)
+            d.rectangle((0,0,1280,100),fill="#091321")
+            d.rectangle((0,610,1280,720),fill="#091321")
+            d.rectangle((35,145,475,565),fill="#101f32")
+            for k,line in enumerate(textwrap.wrap(heading,19)):
+                d.text((65,200+k*50),line,font=f(37),fill="#f1f6ff")
+            d.text((65,470),"SCIENCE THOUGHT EXPERIMENT",font=f(19),fill="#8dc8e8")
+            d.text((55,650),f"CHAPTER {i+1:02d}   /   NASA ARCHIVE IMAGERY",font=f(24),fill="#e3eef9")
         image=out/f"scene{i}.png";im.save(image)
+        music=out/f"score{i}.wav"
+        if revised:cinematic_score(music,duration,i)
         part=out/f"part{i}.mp4"
-        subprocess.run(["ffmpeg","-loglevel","error","-y","-loop","1","-i",str(image),"-i",str(audio),"-vf","zoompan=z='min(zoom+0.0003,1.08)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1280x720:fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-af","highpass=f=80,acompressor=threshold=0.125:ratio=2","-c:a","aac","-ar","44100","-t",str(duration),str(part)],check=True)
+        subprocess.run(["ffmpeg","-loglevel","error","-y","-loop","1","-i",str(image),"-i",str(audio),*(["-i",str(music)] if revised else []),"-vf","zoompan=z='min(zoom+0.0003,1.08)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1280x720:fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p",*(["-filter_complex","[1:a]highpass=f=80,acompressor=threshold=0.125:ratio=2[v];[2:a]volume=0.19[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[a]","-map","0:v","-map","[a]"] if revised else ["-af","highpass=f=80,acompressor=threshold=0.125:ratio=2"]),"-c:a","aac","-ar","44100","-t",str(duration),str(part)],check=True)
         parts.append(part)
     listing=out/"concat.txt";listing.write_text("".join("file '"+p.name+"'\n" for p in parts))
     dest=out/"documentary.mp4"
@@ -62,7 +117,11 @@ def render(title,scenes,out):
     print("Verified media:",title,v["width"],v["height"],dur,flush=True)
     return dest
 if __name__=="__main__":
-    if "--launch" in sys.argv:
+    if "--remaster" in sys.argv:
+        title="What If Earth Stopped Spinning? | Cinematic Edition"
+        dest=render(title,SCENES,Path("output"))
+        upload_private(dest,(title,),long_form=True,public_now=True,made_for_kids=False,description="Revised edition of our original science thought experiment, with NASA archive photographs and an original synthesized score. Image courtesy NASA Johnson Space Center. Archive imagery illustrates the topic, not an actual disaster. References: https://science.nasa.gov/earth/facts/ and https://science.nasa.gov/moon/facts/")
+    elif "--launch" in sys.argv:
         dest=render(TITLE,SCENES,Path("output"))
         upload_private(dest,(TITLE,),long_form=True,public_now=True,made_for_kids=False,description="An original illustrated science thought experiment about Earth's rotation, inertia and climate. References: https://science.nasa.gov/earth/facts/ and https://science.nasa.gov/moon/facts/ . Illustrations are schematic, not footage.")
     else:
