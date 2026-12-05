@@ -20,13 +20,17 @@ SCENES=[
 def cinematic_assets(out):
     import urllib.request
     # NASA astronaut photography, direct archive files; fail closed if unavailable.
-    ids=["AS17-148-22727","AS08-14-2383","AS11-44-6549","AS17-152-23388"]
-    urls=["https://images-assets.nasa.gov/image/"+x+"/"+x+"~orig.jpg" for x in ids]
+    ids=["The_Blue_Marble.jpg","Earthrise_-_AS08-14-2383.jpg","The_Earth_seen_from_Apollo_17.jpg","NASA-Apollo8-Dec24-Earthrise.jpg"]
+    import hashlib, urllib.parse
+    urls=[]
+    for x in ids:
+        h=hashlib.md5(x.encode()).hexdigest()
+        urls.append("https://upload.wikimedia.org/wikipedia/commons/"+h[0]+"/"+h[:2]+"/"+urllib.parse.quote(x))
     images=[]
     for j,url in enumerate(urls):
         try:
             path=out/f"nasa{j}.jpg"
-            with urllib.request.urlopen(url,timeout=25) as response: path.write_bytes(response.read(25_000_000))
+            with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"HarshithDocumentary/1.0 (educational video; GitHub Roopesh20/Roopesh-youtube-bot)"}),timeout=35) as response: path.write_bytes(response.read(25_000_000))
             with Image.open(path) as im:
                 im.verify()
             images.append(path)
