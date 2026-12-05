@@ -136,6 +136,9 @@ def main():
     zone=ZoneInfo("Asia/Kolkata")
     now=datetime.now(zone)
     target=now.date()+timedelta(days=1)
+    # Explicit recovery of this batch only, on its own publication date.
+    if '--recover-dec06' in sys.argv and now.date().isoformat()=='2026-12-06':
+        target=now.date()
     # One genuinely new editorial batch only. Never recycle it on subsequent dates.
     if not (smoke or verify) and target.isoformat()!="2026-12-06":
         raise SystemExit("Fresh editorial batch required for "+target.isoformat())
