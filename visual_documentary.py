@@ -19,7 +19,7 @@ def photos(query,folder,used):
     for page in sorted(pages.values(),key=lambda p:p.get("index",999)):
         info=page.get("imageinfo",[{}])[0];meta=info.get("extmetadata",{})
         license=clean(meta.get("LicenseShortName",{}).get("value",""))
-        if not (license in ("Public domain","CC0","CC0 1.0") or license.startswith("CC BY ") or license.startswith("CC BY-SA ")):continue
+        if not (license in ("Public domain","CC0","CC0 1.0") or license.startswith("CC BY ") ):continue
         key=page.get("pageid")
         if key in used:continue
         try:
@@ -36,20 +36,22 @@ def photos(query,folder,used):
             artist=clean(meta.get("Artist",{}).get("value",""))[:180]
             credit=f"{page['title']} — {artist or 'Wikimedia Commons contributors'}, {license}, {info.get('descriptionurl','')}"
             result.append((path,credit))
-            if len(result)==3:break
+            if len(result)==8:break
         except Exception:continue
     return result
 def run(args):
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y"]+args,check=True)
 def render(entry,folder):
     folder.mkdir(parents=True,exist_ok=True)
+    count=len(" ".join(x[2] for x in entry["sections"]).split())
+    if not 1000<=count<=1200:raise RuntimeError("Editorial word count out of range")
     used=set();credits=[];parts=[]
     font=lambda n:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",n)
     # Each supplied paragraph is split into meaningful beats, with an independent photograph for each beat.
     for i,(heading,query,paragraph) in enumerate(entry["sections"]):
         lines=re.split(r"(?<=[.!?])\s+",paragraph)
         images=photos(query,folder,used)
-        if len(images)<2:raise RuntimeError("Insufficient distinct licensed photographs for "+heading)
+        if len(images)<min(len(lines),4):raise RuntimeError("Insufficient distinct licensed photographs for "+heading)
         # Original editorial explanations, not silence or repeated narration.
         for j,line in enumerate(lines):
             audio=folder/f"voice-{i}-{j}.wav"
@@ -60,6 +62,7 @@ def render(entry,folder):
             with wave.open(str(audio)) as w:dur=w.getnframes()/w.getframerate()
             photo,credit=images[j%len(images)]
             credits.append(credit)
+            # Full source attribution appears on the corresponding image and in final credit cards.
             im=ImageOps.fit(Image.open(photo).convert("RGB"),(1280,720))
             im=ImageEnhance.Brightness(im).enhance(.82)
             d=ImageDraw.Draw(im);d.rectangle((0,0,1280,84),fill="#101a28")
@@ -67,6 +70,10 @@ def render(entry,folder):
             wrapped=textwrap.wrap(line,61)
             h=38*len(wrapped)+30;d.rectangle((0,720-h,1280,720),fill="#101a28")
             for k,l in enumerate(wrapped):d.text((40,720-h+12+38*k),l,font=font(27),fill="white")
+            credit_lines=textwrap.wrap(credit,110)
+            if len(credit_lines)>5:raise RuntimeError("Attribution too long for legible frame")
+            d.rectangle((0,84,1280,90+22*len(credit_lines)),fill="#101a28")
+            for k,c in enumerate(credit_lines):d.text((24,87+22*k),c,font=font(16),fill="#e2e8f0")
             still=folder/f"scene-{i}-{j}.png";im.save(still)
             score=folder/f"score-{i}-{j}.wav";cinematic_score(score,dur,i)
             part=folder/f"part-{i}-{j}.mp4"
@@ -79,7 +86,8 @@ def render(entry,folder):
     if dur<300:raise RuntimeError(f"Substantive narration too short: {dur:.1f}s; editorial expansion required")
     print("Verified media:",entry["title"],dur,"visual cuts",len(parts),flush=True)
     description="Original narrated educational documentary. Illustrative archival images, not live footage. Reference: "+entry["source"]+"\n\nImage credits:\n"+"\n".join(dict.fromkeys(credits))
-    if len(description.encode())>4900:raise RuntimeError("Image credits exceed metadata capacity; do not omit attribution")
+    if len(description.encode())>4900:
+        description="Original narrated educational documentary. Reference: "+entry["source"]+"\nFull image attribution (creator, license, source URL) is displayed on each corresponding image. Photos are cropped and overlaid with text; soundtrack is original."
     return dest,description
 def main():
     entries=json.loads(Path("editorial/launch_four.json").read_text())
