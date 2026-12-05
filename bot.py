@@ -337,7 +337,7 @@ def render_collection(stories,out):
     for p in parts:p.unlink()
     listing.unlink()
     return dest
-def upload_private(path,story,publish_at=None,long_form=False,public_now=False):
+def upload_private(path,story,publish_at=None,long_form=False,public_now=False,made_for_kids=True,description=None):
     raw=os.environ.get("YOUTUBE_TOKEN_JSON")
     if not raw:raise RuntimeError("Missing encrypted OAuth token")
     try:
@@ -355,7 +355,7 @@ def upload_private(path,story,publish_at=None,long_form=False,public_now=False):
     if ids!=[CHANNEL]:raise RuntimeError("Wrong channel or missing channel permission")
     print("Target channel verified", flush=True)
     title=story[0]+("" if long_form else " #Shorts")
-    status={"privacyStatus":"public" if public_now else "private","selfDeclaredMadeForKids":True}
+    status={"privacyStatus":"public" if public_now else "private","selfDeclaredMadeForKids":made_for_kids}
     if publish_at is not None or public_now:
         uploads=yt.channels().list(part="contentDetails",mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
         recent=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50).execute().get("items",[])
@@ -368,7 +368,7 @@ def upload_private(path,story,publish_at=None,long_form=False,public_now=False):
         else:
             print("Missed publishing window; skipping:",title,flush=True)
             return
-    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":"An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
+    result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":description or "An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
     print("Upload ID:",result["id"],"actual status:",result.get("status",{}).get("privacyStatus","unknown"),"publishAt:",result.get("status",{}).get("publishAt","none"))
 def space_short(out):
     import numpy as np
