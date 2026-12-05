@@ -10,8 +10,8 @@ def request(url):
     return urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":UA}),timeout=25)
 def clean(s):
     return html.unescape(re.sub("<[^>]*>","",s or "")).strip()
-def photos(query,folder,used):
-    params={"action":"query","generator":"search","gsrsearch":query+" filetype:bitmap","gsrnamespace":"6","gsrlimit":"12","prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":"1280","format":"json"}
+def photos(query,folder,used,limit=8):
+    params={"action":"query","generator":"search","gsrsearch":query+" filetype:bitmap","gsrnamespace":"6","gsrlimit":"40","prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":"1280","format":"json"}
     try:
         with request("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)) as r:pages=json.load(r).get("query",{}).get("pages",{})
     except Exception: return []
@@ -36,7 +36,7 @@ def photos(query,folder,used):
             artist=clean(meta.get("Artist",{}).get("value",""))[:180]
             credit=f"{page['title']} — {artist or 'Wikimedia Commons contributors'}, {license}, {info.get('descriptionurl','')}"
             result.append((path,credit))
-            if len(result)==8:break
+            if len(result)>=limit:break
         except Exception:continue
     return result
 def run(args):
@@ -51,7 +51,14 @@ def render(entry,folder):
     for i,(heading,query,paragraph) in enumerate(entry["sections"]):
         lines=re.split(r"(?<=[.!?])\s+",paragraph)
         images=photos(query,folder,used)
-        if len(images)<min(len(lines),4):raise RuntimeError("Insufficient distinct licensed photographs for "+heading)
+        required=min(len(lines),4)
+        if len(images)<required:
+            # Search alternate chapter-specific keywords, preserving relevance and license filters.
+            variants=[query+" photograph",query.split(" ")[0]+" "+query.split(" ")[-1],heading+" "+query.split(" ")[0]]
+            for variant in dict.fromkeys(variants):
+                if len(images)>=required:break
+                images.extend(photos(variant,folder,used,required-len(images)))
+        if len(images)<required:raise RuntimeError("Insufficient distinct licensed photographs for "+heading+" (found "+str(len(images))+")")
         # Original editorial explanations, not silence or repeated narration.
         for j,line in enumerate(lines):
             audio=folder/f"voice-{i}-{j}.wav"
