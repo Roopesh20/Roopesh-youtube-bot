@@ -4,13 +4,18 @@ on:
     branches: [main]
     paths: ['.github/workflows/shorts.yml', 'original_batch.py']
   schedule:
-    - cron: '0 17 * * *' # 22:30 IST, prepare the following day
+    - cron: '17 5 * * *' # 10:47 IST, prepare the following day
+    - cron: '23 17 * * *' # recovery, duplicate protection remains enabled
   workflow_dispatch:
     inputs:
       public_upload:
         description: 'Publish the new space counting Short now'
         type: boolean
-        default: true
+        default: false
+      scheduled_batch:
+        description: 'Schedule the fresh date-guarded batch, never a public test'
+        type: boolean
+        default: false
       private_upload:
         description: 'Upload one test privately to Harshith (requires OAuth secret)'
         type: boolean
@@ -48,7 +53,7 @@ jobs:
       - name: Verify all seven new videos without publishing
         if: ${{ github.event_name == 'push' }}
         run: python original_batch.py --verify
-      - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.private_upload && !inputs.public_upload }}
+      - if: ${{ github.event_name == 'workflow_dispatch' && !inputs.scheduled_batch && !inputs.private_upload && !inputs.public_upload }}
         run: python bot.py
       - if: ${{ github.event_name == 'workflow_dispatch' && inputs.private_upload && !inputs.public_upload }}
         env:
@@ -60,7 +65,7 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python bot.py --public-now
       - name: Schedule five Shorts and two regular videos
-        if: ${{ github.event_name == 'schedule' }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scheduled_batch && !inputs.public_upload && !inputs.private_upload) }}
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python original_batch.py
