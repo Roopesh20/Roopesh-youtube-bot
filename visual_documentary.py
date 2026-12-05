@@ -102,7 +102,7 @@ def main():
     idx=int(sys.argv[1]);entry=entries[idx]
     dest,description=render(entry,Path("output")/str(idx))
     zone=ZoneInfo("Asia/Kolkata")
-    slots=[None,None,datetime(2026,12,7,18,tzinfo=zone),datetime(2026,12,8,12,tzinfo=zone)]
+    slots=[None,datetime(2026,12,7,12,tzinfo=zone),datetime(2026,12,7,18,tzinfo=zone),datetime(2026,12,8,12,tzinfo=zone)]
     publish=slots[idx]
-    upload_private(dest,(entry["title"],),publish.astimezone(timezone.utc) if publish else None,long_form=True,public_now=idx in (0,1),made_for_kids=False,description=description)
+    upload_private(dest,(entry["title"],),publish.astimezone(timezone.utc) if publish else None,long_form=True,public_now=idx==0,made_for_kids=False,description=description)
 if __name__=="__main__":main()
