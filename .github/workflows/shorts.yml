@@ -42,6 +42,11 @@ jobs:
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python documentary.py --launch
+      - name: Publish cinematic revised edition
+        if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Publish cinematic Earth revision' }}
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python documentary.py --remaster
       - name: Schedule two fresh documentaries
         if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.launch) }}
         env:
