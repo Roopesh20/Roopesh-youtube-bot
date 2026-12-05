@@ -1,0 +1,42 @@
+name: Harshith December 4 bonus original
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bonus-dec04.yml']
+permissions:
+  contents: read
+concurrency:
+  group: shorts-test
+  cancel-in-progress: false
+jobs:
+  bonus:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject expired one-off
+        run: test "$(TZ=America/New_York date +%F)" = "2026-12-04"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install only missing rendering dependencies
+        timeout-minutes: 3
+        run: |
+          packages=()
+          command -v ffmpeg >/dev/null || packages+=(ffmpeg)
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || packages+=(fonts-dejavu-core)
+          if (( ${#packages[@]} )); then
+            sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+            sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends "${packages[@]}"
+          fi
+      - run: pip install -r requirements.txt piper-tts==1.3.0
+        timeout-minutes: 4
+      - run: python -m piper.download_voices en_US-ljspeech-medium
+        timeout-minutes: 3
+      - name: Render, validate and publish distinct bonus story
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          python -m py_compile bonus_milo_dec04.py
+          python bonus_milo_dec04.py
