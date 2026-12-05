@@ -69,6 +69,11 @@ jobs:
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python original_batch.py
+      - name: Recover December 6 remaining slots once on recovery commit
+        if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Recover December 6 remaining scheduled slots' }}
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python original_batch.py --recover-dec06
       - uses: actions/upload-artifact@v4
         if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
