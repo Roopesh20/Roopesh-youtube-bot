@@ -358,7 +358,20 @@ def upload_private(path,story,publish_at=None,long_form=False,public_now=False,m
     status={"privacyStatus":"public" if public_now else "private","selfDeclaredMadeForKids":made_for_kids}
     if publish_at is not None or public_now:
         uploads=yt.channels().list(part="contentDetails",mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-        recent=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50).execute().get("items",[])
+        recent=[]; page=None
+        while True:
+            response=yt.playlistItems().list(part="snippet",playlistId=uploads,maxResults=50,pageToken=page).execute()
+            recent.extend(response.get("items",[]))
+            page=response.get("nextPageToken")
+            if not page:break
+        if publish_at is not None and not public_now:
+            video_ids=[item["snippet"]["resourceId"]["videoId"] for item in recent]
+            for offset in range(0,len(video_ids),50):
+                batch=yt.videos().list(part="snippet,status",id=",".join(video_ids[offset:offset+50])).execute()
+                for item in batch.get("items",[]):
+                    scheduled=item.get("status",{}).get("publishAt")
+                    if scheduled and datetime.fromisoformat(scheduled.replace("Z","+00:00"))==publish_at:
+                        raise RuntimeError("Intended publishing slot already occupied")
         if any(item["snippet"]["title"]==title for item in recent):
             print("Already uploaded:",story[0]);return
         if public_now:
