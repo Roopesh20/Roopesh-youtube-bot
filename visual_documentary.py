@@ -70,7 +70,7 @@ def render(entry,folder):
             with wave.open(str(audio)) as w:dur=w.getnframes()/w.getframerate()
             photo,credit=images[j%len(images)]
             credits.append(credit)
-            # Full source attribution appears on the corresponding image and in final credit cards.
+            # Attribution is provided in the video description, never over photographs.
             im=ImageOps.fit(Image.open(photo).convert("RGB"),(1280,720))
             im=ImageEnhance.Brightness(im).enhance(.82)
             d=ImageDraw.Draw(im);d.rectangle((0,0,1280,84),fill="#101a28")
@@ -78,10 +78,6 @@ def render(entry,folder):
             wrapped=textwrap.wrap(line,61)
             h=38*len(wrapped)+30;d.rectangle((0,720-h,1280,720),fill="#101a28")
             for k,l in enumerate(wrapped):d.text((40,720-h+12+38*k),l,font=font(27),fill="white")
-            credit_lines=textwrap.wrap(credit,95)
-            if len(credit_lines)>6:raise RuntimeError("Attribution preflight invariant failed")
-            d.rectangle((0,84,1280,90+22*len(credit_lines)),fill="#101a28")
-            for k,c in enumerate(credit_lines):d.text((24,87+22*k),c,font=font(16),fill="#e2e8f0")
             still=folder/f"scene-{i}-{j}.png";im.save(still)
             score=folder/f"score-{i}-{j}.wav";cinematic_score(score,dur,i)
             part=folder/f"part-{i}-{j}.mp4"
@@ -92,14 +88,17 @@ def render(entry,folder):
     m=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(dest)]))
     dur=float(m["format"]["duration"])
     if dur<300:raise RuntimeError(f"Substantive narration too short: {dur:.1f}s; editorial expansion required")
+    video=next(x for x in m["streams"] if x["codec_type"]=="video")
+    if (video["width"],video["height"])!=(1280,720):raise RuntimeError("Invalid landscape dimensions")
     print("Verified media:",entry["title"],dur,"visual cuts",len(parts),flush=True)
     description="Original narrated educational documentary. Illustrative archival images, not live footage. Reference: "+entry["source"]+"\n\nImage credits:\n"+"\n".join(dict.fromkeys(credits))
     if len(description.encode())>4900:
-        description="Original narrated educational documentary. Reference: "+entry["source"]+"\nFull image attribution (creator, license, source URL) is displayed on each corresponding image. Photos are cropped and overlaid with text; soundtrack is original."
+        raise RuntimeError("Full licensed attribution exceeds description limit; hold upload")
     return dest,description
 def main():
     entries=json.loads(Path("editorial/launch_four.json").read_text())
     idx=int(sys.argv[1]);entry=entries[idx]
+    if idx==0:raise RuntimeError("GPS already accepted; recovery excluded")
     dest,description=render(entry,Path("output")/str(idx))
     zone=ZoneInfo("Asia/Kolkata")
     slots=[None,datetime(2026,12,7,12,tzinfo=zone),datetime(2026,12,7,18,tzinfo=zone),datetime(2026,12,8,12,tzinfo=zone)]
