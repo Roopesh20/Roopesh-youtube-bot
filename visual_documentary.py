@@ -48,7 +48,11 @@ def photos(query,folder,used,limit=8):
     return result
 def run(args):
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y"]+args,check=True)
-def render(entry,folder):
+def render(entry,folder,neural=False):
+    if neural:
+        from kokoro import KPipeline
+        import numpy as np
+        pipeline=KPipeline(lang_code="a")
     folder.mkdir(parents=True,exist_ok=True)
     count=len(" ".join(x[2] for x in entry["sections"]).split())
     if not 1000<=count<=1200:raise RuntimeError("Editorial word count out of range")
@@ -69,9 +73,16 @@ def render(entry,folder):
         # Original editorial explanations, not silence or repeated narration.
         for j,line in enumerate(lines):
             audio=folder/f"voice-{i}-{j}.wav"
-            with wave.open(str(audio),"wb") as w:narrator().synthesize_wav(line,w)
+            if neural:
+                chunks=[a for _,_,a in pipeline(line,voice="am_michael",speed=1.0) if a is not None]
+                if not chunks:raise RuntimeError("Neural narration unavailable")
+                samples=np.concatenate([np.asarray(a) for a in chunks])
+                with wave.open(str(audio),"wb") as w:
+                    w.setnchannels(1);w.setsampwidth(2);w.setframerate(24000);w.writeframes((np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
+            else:
+                with wave.open(str(audio),"wb") as w:narrator().synthesize_wav(line,w)
             paced=folder/f"paced-{i}-{j}.wav"
-            run(["-i",str(audio),"-af","atempo=0.90",str(paced)])
+            run(["-i",str(audio),"-af","atempo=1.0" if neural else "atempo=0.90",str(paced)])
             audio=paced
             with wave.open(str(audio)) as w:dur=w.getnframes()/w.getframerate()
             photo,credit=images[j%len(images)]
@@ -79,11 +90,7 @@ def render(entry,folder):
             # Attribution is provided in the video description, never over photographs.
             im=ImageOps.fit(Image.open(photo).convert("RGB"),(1280,720))
             im=ImageEnhance.Brightness(im).enhance(.82)
-            d=ImageDraw.Draw(im);d.rectangle((0,0,1280,84),fill="#101a28")
-            d.text((40,18),heading,font=font(37),fill="white")
-            wrapped=textwrap.wrap(line,61)
-            h=38*len(wrapped)+30;d.rectangle((0,720-h,1280,720),fill="#101a28")
-            for k,l in enumerate(wrapped):d.text((40,720-h+12+38*k),l,font=font(27),fill="white")
+
             still=folder/f"scene-{i}-{j}.png";im.save(still)
             score=folder/f"score-{i}-{j}.wav";cinematic_score(score,dur,i)
             part=folder/f"part-{i}-{j}.mp4"
@@ -102,6 +109,15 @@ def render(entry,folder):
         raise RuntimeError("Full licensed attribution exceeds description limit; hold upload")
     return dest,description
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=="--fresh":
+        day=sys.argv[2]
+        zone=ZoneInfo("Asia/Kolkata")
+        publish=datetime.combine(datetime.fromisoformat(day).date(),time(18),zone).astimezone(timezone.utc)
+        if publish<=datetime.now(timezone.utc):raise RuntimeError("Dated slot expired")
+        entry=json.loads(Path("editorial",day+"-evening.json").read_text())
+        dest,description=render(entry,Path("output")/day,neural=True)
+        upload_private(dest,(entry["title"],),publish,long_form=True,made_for_kids=False,description=description)
+        return
     entries=json.loads(Path("editorial/launch_four.json").read_text())
     idx=int(sys.argv[1]);entry=entries[idx]
     if idx==0:raise RuntimeError("GPS already accepted; recovery excluded")
