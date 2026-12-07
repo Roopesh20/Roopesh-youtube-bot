@@ -33,7 +33,13 @@ def photos(query,folder,used,limit=8):
                 if min(im.size)<350:continue
                 im.verify()
             artist=" ".join(clean(meta.get("Artist",{}).get("value","")).split())
-            credit=f"{page['title']} — {artist or 'Creator not specified'}, {license}, https://commons.wikimedia.org/?curid={key}"
+            credit=f"{artist or 'Creator not specified'} | {license} | https://commons.wikimedia.org/?curid={key}"
+            if license.startswith("CC BY "):
+                license_url=clean(meta.get("LicenseUrl",{}).get("value",""))
+                if not license_url.startswith("https://creativecommons.org/"):continue
+                credit+=f" | {license_url}"
+            else:
+                credit=f"{license} | https://commons.wikimedia.org/?curid={key}"
             if len(textwrap.wrap(credit,95))>6:continue
             used.update((key,digest))
             result.append((path,credit))
@@ -51,7 +57,7 @@ def render(entry,folder):
     # Each supplied paragraph is split into meaningful beats, with an independent photograph for each beat.
     for i,(heading,query,paragraph) in enumerate(entry["sections"]):
         lines=re.split(r"(?<=[.!?])\s+",paragraph)
-        images=photos(query,folder,used)
+        images=photos(query,folder,used,limit=4)
         required=min(len(lines),4)
         if len(images)<required:
             # Search alternate chapter-specific keywords, preserving relevance and license filters.
@@ -91,7 +97,7 @@ def render(entry,folder):
     video=next(x for x in m["streams"] if x["codec_type"]=="video")
     if (video["width"],video["height"])!=(1280,720):raise RuntimeError("Invalid landscape dimensions")
     print("Verified media:",entry["title"],dur,"visual cuts",len(parts),flush=True)
-    description="Original narrated educational documentary. Illustrative archival images, not live footage. Reference: "+entry["source"]+"\n\nImage credits:\n"+"\n".join(dict.fromkeys(credits))
+    description="Original narrated educational documentary. Illustrative archival images, not live footage. Reference: "+entry["source"]+"\n\nImage credits (images cropped, darkened and captioned; source pages identify original works and creators):\n"+"\n".join(dict.fromkeys(credits))
     if len(description.encode())>4900:
         raise RuntimeError("Full licensed attribution exceeds description limit; hold upload")
     return dest,description
