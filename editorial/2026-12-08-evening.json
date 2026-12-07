@@ -1,0 +1,56 @@
+{
+  "title": "What Happens Inside a Black Hole?",
+  "source": "https://science.nasa.gov/universe/black-holes/ ; https://eventhorizontelescope.org/ ; https://www.ligo.caltech.edu/",
+  "sections": [
+    [
+      "The boundary",
+      "black hole event horizon illustration NASA",
+      "Imagine approaching an object that emits no light of its own, yet can outshine an entire galaxy through the activity of matter around it. A black hole is not a cosmic vacuum cleaner. It is a region of spacetime with a boundary beyond which signals cannot reach distant observers. That boundary is called the event horizon. Outside it, gravity behaves according to the same physical principles that govern stars and planets. The remarkable difference appears when matter becomes compressed enough that every future path inside the horizon leads away from the outside universe. To understand what might happen inside, we first need to separate what astronomers measure from what mathematical theories predict."
+    ],
+    [
+      "How gravity changes time",
+      "gravitational lensing galaxy NASA",
+      "In Einstein's general relativity, gravity is described through the geometry of spacetime. A massive object changes the paths of light and the rates at which clocks compare with distant clocks. Near a black hole, these effects become extreme. Imagine two astronauts exchanging signals as one descends and the other remains far away. The distant astronaut receives signals that become increasingly delayed and redshifted. The falling astronaut, however, experiences ordinary local time and can cross the horizon in a finite interval on their own clock. Neither perspective means that a clock literally stops for its owner. The comparison depends on how signals travel between observers in curved spacetime."
+    ],
+    [
+      "The invisible horizon",
+      "Event Horizon Telescope black hole M87",
+      "The famous images of black holes do not show the interior. They show radiation from hot material near the object, distorted by gravity. Some light travels around the black hole before escaping toward telescopes. Other light is captured. The resulting dark central region is related to the black hole shadow, which is larger than the event horizon itself. The Event Horizon Telescope combines observations from radio telescopes spread around Earth to resolve structures that would otherwise be too small to see. Its images of the galaxy M87 and the center of our own galaxy provide remarkable evidence for compact objects consistent with black hole predictions. They are not photographs of what happens beyond the boundary."
+    ],
+    [
+      "The power of tides",
+      "black hole tidal disruption NASA",
+      "Gravity can differ between two nearby locations. This difference creates tidal forces, the same general phenomenon responsible for ocean tides on Earth. Near a black hole, the difference can be enormous. A falling object can be stretched in one direction and compressed in others. Scientists sometimes call this process spaghettification. Interestingly, the severity at the event horizon depends on the mass of the black hole. At the horizon of a sufficiently massive black hole, local tidal forces can be much weaker than at the horizon of a small one. Crossing that boundary might not produce an immediate dramatic sensation, although continuing inward could eventually become destructive."
+    ],
+    [
+      "A journey inward",
+      "black hole accretion disk simulation NASA",
+      "A nonrotating black hole offers a useful simplified mathematical example. Once an observer crosses its event horizon, moving outward in radius cannot lead them back to the exterior. This is not merely a problem of having an insufficiently powerful rocket. The causal structure of spacetime has changed. The future of a falling observer lies deeper inside. Real astronomical black holes generally rotate, and the idealized mathematical description of their interiors is more complicated. Rotation changes the geometry and can drag nearby spacetime around with it. However, intricate features of exact mathematical solutions may become unstable when realistic disturbances are considered. We should not mistake those solutions for a reliable travel guide."
+    ],
+    [
+      "The singularity problem",
+      "Einstein general relativity black hole diagram",
+      "Classical general relativity predicts that gravitational collapse under certain conditions leads to a breakdown of the description of spacetime. This is often summarized by saying that a black hole contains a singularity. In a simplified solution, quantities describing spacetime curvature grow without bound as the singular region is approached. But an infinity in a physical model may be a sign that the model has reached its limits. General relativity is extremely successful at describing gravity on large scales, while quantum physics describes matter at very small scales. An extreme interior may require both frameworks at once. Scientists have not established a complete experimentally confirmed theory that resolves this problem."
+    ],
+    [
+      "Can black holes evaporate",
+      "black hole Hawking radiation illustration",
+      "In the nineteen seventies, Stephen Hawking showed that quantum fields in curved spacetime lead to an unexpected theoretical result. Black holes can emit thermal radiation and gradually lose mass. This radiation is not understood as ordinary particles escaping from inside the event horizon. Rather, it arises from the quantum behavior of fields in the spacetime surrounding the black hole. For a black hole with a mass comparable to a star, the predicted temperature is extraordinarily low. Detecting this effect directly from astrophysical black holes is beyond current observational capabilities. Nevertheless, the result connects gravity, quantum physics and thermodynamics in a way that has transformed theoretical research."
+    ],
+    [
+      "The information question",
+      "black hole gravitational waves LIGO NASA",
+      "Quantum theory ordinarily preserves information about a system's state through its evolution. If a black hole forms from matter and later evaporates entirely, what happens to the information associated with that matter? Hawking's original calculation raised a tension between quantum theory and the apparent thermal character of the radiation. Modern research has developed mathematical approaches that suggest information may be preserved, including calculations involving the entropy of radiation and connections between gravity and quantum information. These advances are significant, but they do not constitute direct observations of an evaporating astronomical black hole. The information problem continues to motivate attempts to understand spacetime at its most fundamental level."
+    ],
+    [
+      "What we can actually measure",
+      "gravitational wave binary black hole merger LIGO",
+      "Although we cannot receive signals from inside an event horizon, black holes leave measurable signatures outside it. Stars orbit unseen massive objects. Gas becomes heated and radiates as it spirals inward. Gravitational wave observatories detect changes in spacetime caused by mergers of compact objects. Researchers compare these signals with predictions from general relativity and search for deviations. These independent approaches make the case for astronomical black holes much stronger than a single dramatic image could. They also illustrate an important principle of science: a theory about an inaccessible region can be constrained through observable consequences, even when the region itself cannot be visited or photographed directly."
+    ],
+    [
+      "Where knowledge ends",
+      "Milky Way Sagittarius A galactic center NASA",
+      "So what actually happens inside a black hole? We have powerful reasons to believe that crossing an event horizon prevents a return signal from reaching the outside universe. Classical gravity predicts an increasingly extreme interior, but the ultimate fate of matter cannot be confidently described without resolving the limitations of that theory. Claims about other universes, shortcuts through space or surviving passage into another world remain speculative, not established discoveries. The most fascinating part of black holes is precisely this contrast between strong observational evidence and open fundamental questions. They reveal how much physics can explain, and how much remains to be learned about time, matter and the structure of reality."
+    ]
+  ]
+}
