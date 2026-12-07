@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: ${{ github.event_name != 'push' || github.event.head_commit.message != 'Recover compact credited documentaries' }}
+    if: ${{ github.event_name != 'push' || github.event.head_commit.message != 'Recover compact credited documentaries' && github.event.head_commit.message != 'Trigger December 8 black hole documentary' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -91,3 +91,23 @@ jobs:
 # Retry with expanded chapter-specific image search.
 
 # Attribution preflight before rendering.
+
+  black_hole:
+    if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Trigger December 8 black hole documentary' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          pip install -r requirements.txt piper-tts==1.3.0
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install 'kokoro==0.9.4'
+      - run: python -m py_compile visual_documentary.py
+      - run: python visual_documentary.py --fresh 2026-12-08
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
