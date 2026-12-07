@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: ${{ github.event_name != 'push' || github.event.head_commit.message != 'Recover clean Internet documentary' }}
+    if: ${{ github.event_name != 'push' || github.event.head_commit.message != 'Recover compact credited documentaries' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -57,14 +57,14 @@ jobs:
 # Retry revised documentary with corrected archive URLs.
 
   visual_batch:
-    if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Recover clean Internet documentary' }}
+    if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Recover compact credited documentaries' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        index: [2]
+        index: [2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
