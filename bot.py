@@ -371,18 +371,27 @@ def upload_private(path,story,publish_at=None,long_form=False,public_now=False,m
                 for item in batch.get("items",[]):
                     scheduled=item.get("status",{}).get("publishAt")
                     if scheduled and datetime.fromisoformat(scheduled.replace("Z","+00:00"))==publish_at:
+                        if item.get("snippet",{}).get("title")==title:
+                            print("Existing upload ID:",item["id"],"actual status:",item["status"].get("privacyStatus"),"publishAt:",scheduled,flush=True)
+                            return item["id"]
                         raise RuntimeError("Intended publishing slot already occupied")
         if any(item["snippet"]["title"]==title for item in recent):
-            print("Already uploaded:",story[0]);return
+            raise RuntimeError("Duplicate title in inventory; intended slot not verified")
         if public_now:
             pass
         elif publish_at>datetime.now(timezone.utc)+timedelta(minutes=5):
             status["publishAt"]=publish_at.isoformat()
         else:
-            print("Missed publishing window; skipping:",title,flush=True)
-            return
+            raise RuntimeError("Missed publishing window")
     result=yt.videos().insert(part="snippet,status",body={"snippet":{"title":title,"description":description or "An original animated animal story about kindness and friendship.","categoryId":"1"},"status":status},media_body=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True)).execute()
-    print("Upload ID:",result["id"],"actual status:",result.get("status",{}).get("privacyStatus","unknown"),"publishAt:",result.get("status",{}).get("publishAt","none"))
+    print("Upload ID:",result["id"],"actual status:",result.get("status",{}).get("privacyStatus","unknown"),"publishAt:",result.get("status",{}).get("publishAt","none"),flush=True)
+    if publish_at is not None and not public_now:
+        confirmed=yt.videos().list(part="status",id=result["id"]).execute().get("items",[])
+        if not confirmed:raise RuntimeError("Accepted upload status not yet verifiable; reconcile before retry")
+        actual=confirmed[0]["status"]; stamp=actual.get("publishAt")
+        print("Verified upload ID:",result["id"],"actual status:",actual.get("privacyStatus"),"publishAt:",stamp,flush=True)
+        if not stamp or datetime.fromisoformat(stamp.replace("Z","+00:00"))!=publish_at:raise RuntimeError("Accepted upload time mismatch; reconcile before retry")
+    return result["id"]
 def space_short(out):
     import numpy as np
     out.mkdir(exist_ok=True)
