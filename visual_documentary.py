@@ -109,6 +109,21 @@ def render(entry,folder,neural=False):
         raise RuntimeError("Full licensed attribution exceeds description limit; hold upload")
     return dest,description
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=="--daily-slot":
+        zone=ZoneInfo("Asia/Kolkata")
+        day=(datetime.now(zone).date()+timedelta(days=1)).isoformat()
+        hour=int(sys.argv[2])
+        if hour not in (9,12,18):raise RuntimeError("Invalid daily slot")
+        manifest=Path("editorial",day+".json")
+        if not manifest.exists():raise RuntimeError("Fresh documentary scripts required for "+day)
+        entries=json.loads(manifest.read_text())
+        if len(entries)!=3 or len({e["title"] for e in entries})!=3:raise RuntimeError("Three distinct documentaries required")
+        entry=entries[(9,12,18).index(hour)]
+        publish=datetime.combine(datetime.fromisoformat(day).date(),time(hour),zone).astimezone(timezone.utc)
+        if publish<=datetime.now(timezone.utc)+timedelta(minutes=5):raise RuntimeError("Dated slot expired")
+        dest,description=render(entry,Path("output")/(day+"-"+str(hour)),neural=True)
+        upload_private(dest,(entry["title"],),publish,long_form=True,made_for_kids=False,description=description)
+        return
     if len(sys.argv)==3 and sys.argv[1]=="--fresh":
         day=sys.argv[2]
         zone=ZoneInfo("Asia/Kolkata")
