@@ -21,7 +21,7 @@ jobs:
       fail-fast: true
       max-parallel: 1
       matrix:
-        hour: [9, 12, 18]
+        hour: ["12", "18", "22:30"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,6 +34,6 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install 'kokoro==0.9.4'
       - run: python -m py_compile bot.py visual_documentary.py
-      - run: python visual_documentary.py --daily-slot ${{ matrix.hour }}
+      - run: python visual_documentary.py --daily-slot "${{ matrix.hour }}"
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
