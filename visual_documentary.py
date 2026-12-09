@@ -112,16 +112,17 @@ def main():
     if len(sys.argv)==3 and sys.argv[1]=="--daily-slot":
         zone=ZoneInfo("Asia/Kolkata")
         day=(datetime.now(zone).date()+timedelta(days=1)).isoformat()
-        hour=int(sys.argv[2])
-        if hour not in (9,12,18):raise RuntimeError("Invalid daily slot")
+        slot=sys.argv[2]
+        slots={"12":time(12), "18":time(18), "22:30":time(22,30)}
+        if slot not in slots:raise RuntimeError("Invalid daily slot")
         manifest=Path("editorial",day+".json")
         if not manifest.exists():raise RuntimeError("Fresh documentary scripts required for "+day)
         entries=json.loads(manifest.read_text())
         if len(entries)!=3 or len({e["title"] for e in entries})!=3:raise RuntimeError("Three distinct documentaries required")
-        entry=entries[(9,12,18).index(hour)]
-        publish=datetime.combine(datetime.fromisoformat(day).date(),time(hour),zone).astimezone(timezone.utc)
+        entry=entries[list(slots).index(slot)]
+        publish=datetime.combine(datetime.fromisoformat(day).date(),slots[slot],zone).astimezone(timezone.utc)
         if publish<=datetime.now(timezone.utc)+timedelta(minutes=5):raise RuntimeError("Dated slot expired")
-        dest,description=render(entry,Path("output")/(day+"-"+str(hour)),neural=True)
+        dest,description=render(entry,Path("output")/(day+"-"+slot.replace(":","")),neural=True)
         upload_private(dest,(entry["title"],),publish,long_form=True,made_for_kids=False,description=description)
         return
     if len(sys.argv)==3 and sys.argv[1]=="--fresh":
