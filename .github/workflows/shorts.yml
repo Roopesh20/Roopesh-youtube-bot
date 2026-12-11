@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
-      fail-fast: true
+      fail-fast: false
       max-parallel: 1
       matrix:
         hour: ["12", "18", "22:30"]
@@ -27,6 +27,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Check dated editorial before installing renderer
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          day = (datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)).isoformat()
+          path = Path("editorial") / (day + ".json")
+          if not path.is_file():
+              raise SystemExit("Missing editorial manifest: " + str(path))
+          entries = json.loads(path.read_text())
+          if len(entries) != 3 or len({e["title"] for e in entries}) != 3:
+              raise SystemExit("Three distinct entries required")
+          for e in entries:
+              if not e.get("source") or not e.get("sections") or any(len(x) != 3 for x in e["sections"]):
+                  raise SystemExit("Incomplete editorial entry")
+          PY
       - run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
