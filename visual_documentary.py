@@ -109,10 +109,16 @@ def render(entry,folder,neural=False):
         raise RuntimeError("Full licensed attribution exceeds description limit; hold upload")
     return dest,description
 def main():
-    if len(sys.argv)==3 and sys.argv[1]=="--daily-slot":
+    if len(sys.argv) in (3,4) and sys.argv[1]=="--daily-slot":
         zone=ZoneInfo("Asia/Kolkata")
         day=(datetime.now(zone).date()+timedelta(days=1)).isoformat()
+        if len(sys.argv)==4:
+            requested=datetime.strptime(sys.argv[3],"%Y-%m-%d").date()
+            if requested.isoformat()!=sys.argv[3]:raise RuntimeError("Invalid release date")
+            if requested<datetime.now(zone).date():raise RuntimeError("Dated slot expired")
+            day=requested.isoformat()
         slot=sys.argv[2]
+        print("Intended IST release:",day,slot,flush=True)
         slots={"12":time(12), "18":time(18), "22:30":time(22,30)}
         if slot not in slots:raise RuntimeError("Invalid daily slot")
         manifest=Path("editorial",day+".json")
