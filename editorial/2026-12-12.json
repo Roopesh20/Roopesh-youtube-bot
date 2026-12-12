@@ -1,0 +1,170 @@
+[
+  {
+    "title": "Why Airplanes Leave White Trails in the Sky",
+    "source": "https://www.faa.gov/contrails ; https://www.nasa.gov/",
+    "sections": [
+      [
+        "A line across the sky",
+        "aircraft condensation trail blue sky",
+        "On a clear morning, a jet can appear as a tiny silver dot followed by a brilliant white line. Another aircraft may fly nearby without leaving any visible trail at all. The contrast looks mysterious until we consider the conditions surrounding each aircraft. Most of the atmosphere looks empty because its gases are transparent, but temperature and water vapor vary enormously from one altitude to another. A jet engine releases hot gases into that changing environment. Under particular conditions, water in the exhaust can turn into a cloud of tiny ice crystals. The white line is therefore a visible record of an interaction between the aircraft and the atmosphere rather than a solid substance painted across the sky."
+      ],
+      [
+        "Inside a jet engine",
+        "turbofan aircraft engine",
+        "A commercial jet engine accelerates air backward to generate thrust. In the combustion chamber, fuel reacts with oxygen and releases energy. The hot products include carbon dioxide and water vapor, along with smaller quantities of other substances. Much of the air moving through a modern turbofan bypasses the combustion chamber, helping produce thrust efficiently. When the exhaust leaves the engine it mixes rapidly with surrounding air. The resulting mixture cools as it expands and incorporates colder air from outside. Water vapor that was invisible inside the hot exhaust may become visible during this mixing process. Whether that happens depends on the temperatures, pressures and moisture levels involved, not simply on how much fuel the airplane carries."
+      ],
+      [
+        "The cold upper atmosphere",
+        "passenger jet high altitude clouds",
+        "Airliners commonly cruise at altitudes where temperatures are far below freezing. The exact temperature varies with latitude, season and atmospheric circulation. Climbing through the troposphere usually takes an airplane into colder air, although the temperature profile changes near the boundary called the tropopause. When warm moist exhaust mixes with sufficiently cold air, the mixture can briefly become saturated with respect to liquid water. Minute droplets form and then freeze, creating a visible trail of ice particles. This is related to the familiar cloud of breath seen on a winter morning, but the atmospheric conditions are colder and the resulting particles can persist much longer. The trail is known as a condensation trail, or contrail."
+      ],
+      [
+        "Why some trails vanish",
+        "short aircraft contrail",
+        "If the surrounding air contains relatively little water vapor, ice crystals in a fresh contrail tend to disappear. Molecules leave the crystals and return directly to the gas phase through a process called sublimation. The trail may remain visible only for seconds or minutes behind the aircraft. Its length provides a rough indication of the interaction between the plume and the air, but does not allow someone on the ground to calculate humidity precisely. Wind, viewing angle and the aircraft's movement all affect its apparent shape. A short contrail and a long contrail can be produced by similar engines operating normally. The difference may be primarily in the invisible environment that each airplane is crossing."
+      ],
+      [
+        "Why other trails spread",
+        "persistent contrails cirrus clouds",
+        "At some altitudes, air can contain more water vapor than would be in equilibrium with an ice surface at the same temperature. Scientists call this ice supersaturation. Under those conditions, crystals created in a contrail can grow by collecting water vapor from the surrounding atmosphere. Winds can stretch the trail and differences in wind speed across altitude can spread it into a wider patch. Over time it may become difficult to distinguish from naturally occurring cirrus cloud. The added water from an engine helps initiate the process, but much of the ice in a growing persistent trail may come from the atmosphere itself. This explains how a narrow initial line can evolve into a broad cloud."
+      ],
+      [
+        "Invisible boundaries",
+        "cirrus cloud layers airplane",
+        "The upper atmosphere contains layers and patches with different humidity. A plane may enter a region where contrails form, then leave it several seconds later, producing a line with a sharp beginning and end. Another airplane that appears close to it may actually be flying hundreds or thousands of feet higher or lower. Perspective compresses the three dimensional sky into a flat view, hiding these differences. Meteorologists use measurements from weather balloons, aircraft and satellites to investigate atmospheric structure, but identifying narrow moist layers remains challenging. A photograph from the ground is valuable as an observation, yet additional information is necessary before drawing conclusions about the air mass or the precise cause of an unusual cloud pattern."
+      ],
+      [
+        "Natural cirrus and artificial cirrus",
+        "high altitude cirrus cloud",
+        "Cirrus clouds form naturally when atmospheric processes create conditions favorable to ice crystals. They frequently appear as delicate streaks or feathery bands high in the sky. Persistent contrails are also composed mainly of ice and can develop a similar appearance. Scientists track aircraft movements and use satellite imagery to distinguish fresh line shaped contrails from other clouds. As the cloud spreads, identifying its origin becomes harder. Computer models combine atmospheric conditions with estimated air traffic to investigate the total influence of aviation related cloudiness. Each method has limitations, including the difficulty of measuring very thin clouds. Combining observations and modeling helps researchers avoid assuming that every bright streak in an image was necessarily created by an airplane."
+      ],
+      [
+        "The climate question",
+        "Earth atmosphere cloud satellite",
+        "Clouds affect Earth's energy balance in two important ways. They can reflect incoming sunlight back toward space and can also reduce the rate at which infrared energy escapes from the surface and lower atmosphere. High thin ice clouds often have a warming influence overall, although the effect of an individual cloud depends on its thickness, altitude, surroundings and whether sunlight is present. Researchers estimate that aviation induced cloudiness contributes to the climate effects of air travel in addition to carbon dioxide emissions. Those two effects operate on different timescales. A particular contrail eventually disappears, while some of the carbon dioxide released during flight remains in the climate system for much longer."
+      ],
+      [
+        "Can flight planning help",
+        "air traffic control aircraft route",
+        "One approach being investigated is adjusting flight routes or altitudes to avoid regions where strongly warming persistent contrails are likely to form. That requires reliable forecasts of temperature and humidity at cruising altitude. Any change must also account for air traffic separation, weather hazards, aircraft performance and additional fuel use. Flying farther or at a less efficient altitude can increase carbon dioxide emissions, so avoiding a visible cloud is not automatically the best climate decision. Researchers compare the expected benefits and costs of different flight planning strategies. The objective is to identify situations where small operational adjustments can make a meaningful difference without sacrificing safety or creating greater environmental impacts elsewhere."
+      ],
+      [
+        "Reading the evidence",
+        "airplane contrail sunset",
+        "The next time you see a white line appear behind an aircraft, consider what it reveals about the atmosphere. A short trail suggests that the ice crystals are disappearing relatively quickly. A persistent trail indicates conditions that allow the crystals to survive and sometimes grow. Neither observation alone reveals the exact chemical composition of the exhaust or proves an extraordinary explanation. Scientists can test explanations using instruments that measure temperature, humidity and particles directly. The ordinary physical account is powerful because it explains both the appearance and disappearance of these clouds. An airplane leaves more than a route across the sky. Under the right conditions, it briefly makes an otherwise invisible atmospheric environment visible."
+      ]
+    ]
+  },
+  {
+    "title": "How a Nuclear Power Plant Makes Electricity Without Burning Fuel",
+    "source": "https://www.energy.gov/ne/nuclear-energy ; https://www.nrc.gov/reading-rm/basic-ref.html",
+    "sections": [
+      [
+        "A surprising source of steam",
+        "nuclear power station cooling towers",
+        "From a distance, a nuclear power station can look remarkably similar to other large electricity generating facilities. Pipes, pumps, turbines and cooling systems occupy much of the site. The surprising difference is the source of heat. Instead of burning coal or natural gas to release chemical energy, a nuclear reactor releases energy from changes inside atomic nuclei. That energy is converted into heat and transferred to a working fluid. The fluid ultimately drives a turbine connected to an electric generator. Understanding a nuclear plant therefore requires two separate ideas: the physics of nuclear reactions and the engineering of an ordinary heat engine. Together they explain how a relatively small quantity of fuel can support enormous electricity production."
+      ],
+      [
+        "Energy inside atoms",
+        "uranium fuel pellets nuclear",
+        "Atoms contain a central nucleus surrounded by electrons. Chemical reactions rearrange electrons and bonds between atoms, while nuclear reactions alter the nuclei themselves. Certain heavy nuclei, including uranium isotopes used in reactor fuel, can split into smaller nuclei when they absorb a neutron. The fragments and other products carry energy that is deposited in the surrounding material. This process is called nuclear fission. A small difference between the total mass of the initial and final particles corresponds to released energy, as described by Einstein's relation between mass and energy. Nuclear energy is not mysterious energy created from nothing. It reflects measurable differences in the physical binding of particles inside nuclei."
+      ],
+      [
+        "A controlled chain reaction",
+        "nuclear reactor fuel assembly",
+        "A fission event can release additional neutrons. Some of these neutrons may cause further fissions, creating what is called a chain reaction. In a power reactor, engineers design the system so that the reaction can be controlled and heat production remains appropriate for the operating conditions. Reactor materials, coolant and control systems influence the behavior of neutrons. Some neutrons are absorbed without causing fission, while others escape from the fuel region. Stable operation requires balancing these processes. The details vary among reactor designs. Unlike a chemical flame, nuclear fission does not depend on oxygen from the air, and the fuel is not consumed through ordinary combustion. It changes gradually as the reactor operates."
+      ],
+      [
+        "Moving heat safely",
+        "pressurized water reactor diagram",
+        "In many commercial reactors, water carries heat away from the fuel. A pressurized water reactor keeps its primary coolant under pressure so that it remains largely liquid at operating temperatures. The hot coolant passes through a steam generator, transferring energy through metal surfaces to water in a separate circuit. Steam from that second circuit travels toward the turbine. A boiling water reactor uses a different arrangement in which steam is produced within the reactor vessel. These designs illustrate how the same basic energy conversion can be implemented using different systems. Heat transfer equipment must withstand demanding conditions while maintaining the boundaries that separate different fluids and radioactive materials where required."
+      ],
+      [
+        "A spinning generator",
+        "steam turbine power plant",
+        "High energy steam expands through a turbine, pushing against carefully shaped blades and causing a shaft to rotate. A generator connected to that shaft converts mechanical rotation into electrical energy through electromagnetic induction. Changing magnetic fields induce electric voltage in conductors. Transformers then adjust voltage so electricity can be transmitted efficiently through power lines. This part of a nuclear station shares principles with other thermal generating technologies, including fossil fuel plants and some geothermal facilities. Nuclear physics provides the heat, but the generator does not need to know where the heat came from. Its output depends on the mechanical energy delivered to the shaft and the electrical properties of the machine."
+      ],
+      [
+        "Where the unused heat goes",
+        "power station condenser cooling water",
+        "No practical heat engine converts all supplied heat into useful mechanical work. After passing through the turbine, steam must release additional energy before returning to the system as liquid water. A condenser transfers this heat to another cooling medium. Some plants use cooling towers, while others exchange heat with a river, lake or ocean under environmental restrictions. The white plume often seen above a cooling tower is primarily condensed water droplets, not smoke from burning fuel. Cooling arrangements affect water consumption, efficiency and the local environment. The huge structures associated with cooling are a reminder that electricity production is also a problem of moving large quantities of thermal energy safely and reliably."
+      ],
+      [
+        "Layers of protection",
+        "nuclear power plant containment building",
+        "Reactors are designed with multiple physical barriers and safety systems. Fuel material is generally contained inside protective cladding, which sits within engineered reactor boundaries. Additional structures can limit the release of radioactive material under accident conditions. Monitoring instruments provide information about temperatures, pressures and reactor behavior. Operators train for abnormal situations, and independent regulatory requirements govern many aspects of design and operation. Safety cannot be reduced to one feature or one promise that accidents are impossible. It depends on equipment, maintenance, procedures, organizational decisions and preparation for failures. Different generations of reactor designs use different approaches, and evaluating them requires looking at the particular facility rather than treating all nuclear plants as identical."
+      ],
+      [
+        "Heat after shutdown",
+        "nuclear spent fuel pool",
+        "Stopping the main fission chain reaction does not instantly remove every source of heat. Radioactive products created during operation continue to decay and release energy. This decay heat decreases over time, but cooling remains important after shutdown. Used fuel is initially stored in systems designed to provide shielding and remove heat. After sufficient cooling, some fuel can be transferred to dry storage containers designed for longer term management. The amount and characteristics of waste vary with the fuel cycle and operating history. Waste management includes technical, regulatory and political questions, especially decisions about long term isolation. Producing electricity without combustion does not eliminate the need to manage the materials created during nuclear operation."
+      ],
+      [
+        "Comparing energy sources",
+        "electrical grid transmission lines power station",
+        "Nuclear plants can produce electricity with relatively low direct carbon dioxide emissions during operation, because they do not burn fossil fuels to generate their main supply of heat. A complete environmental assessment also considers uranium mining, fuel processing, construction, maintenance and eventual decommissioning. Economic comparisons depend on financing, construction duration, fuel costs and the needs of the electricity grid. Nuclear power can provide substantial steady output, while other sources have different operating characteristics and constraints. No single comparison answers every question about energy policy. Engineers and planners must balance reliability, environmental impacts, cost and safety when deciding how a particular region should meet its electricity demand."
+      ],
+      [
+        "The essential conversion",
+        "power station turbine generator hall",
+        "The journey from an atomic nucleus to a household outlet crosses several scales of physics. Nuclear binding energy becomes motion and heat within fuel. Cooling fluid transports that heat to a system that produces steam. Expanding steam turns turbine blades, the turbine rotates a generator, and the electrical grid carries energy to consumers. At each stage, engineers must manage losses, equipment stresses and safety requirements. The result is not a machine that creates unlimited energy, but a carefully controlled conversion process. Understanding the separate steps makes nuclear power less abstract and helps explain both its usefulness and its challenges. The defining feature is the source of heat; the rest is an extraordinary application of familiar engineering."
+      ]
+    ]
+  },
+  {
+    "title": "Why Glaciers Can Move Like Rivers of Ice",
+    "source": "https://www.usgs.gov/programs/water-resources ; https://nsidc.org/learn/parts-cryosphere/glaciers",
+    "sections": [
+      [
+        "A landscape that is moving",
+        "mountain valley glacier aerial",
+        "A glacier can appear completely motionless when viewed from a mountain trail. Its surface may look like a frozen river, surrounded by rocky cliffs and distant snowy peaks. Return to the same place years later and the landscape may have changed dramatically. Ice has moved, cracks have shifted and the glacier's edge may have advanced or retreated. The surprising fact is that solid ice can flow under its own weight. It does not behave like liquid water on short timescales, but enormous stresses acting over long periods allow it to deform. Understanding how this happens helps scientists investigate the history of mountains, the availability of freshwater and changes occurring in Earth's climate."
+      ],
+      [
+        "From snow to solid ice",
+        "snow firn glacier accumulation",
+        "A glacier begins where snow survives long enough to accumulate over multiple years. Fresh snow contains many air spaces between its delicate crystals. Additional snowfall compresses older layers, while changes in temperature and pressure alter the shape and arrangement of the crystals. Over time the material becomes denser and develops into a granular substance called firn. Further compression gradually turns firn into glacial ice, trapping some air inside bubbles. The process depends on local climate and can take very different amounts of time in different locations. A snowy mountainside does not necessarily contain a glacier. Long term accumulation and sufficient thickness for the ice to move are essential parts of the distinction."
+      ],
+      [
+        "How solid ice deforms",
+        "glacier ice crystals blue ice",
+        "Ice is a crystalline solid, meaning that its molecules are arranged in an organized structure. Under stress, microscopic processes within crystals allow permanent changes in shape. Individual crystals can deform and the internal structure of the ice can evolve over time. Temperature strongly influences these processes, with warmer ice generally deforming more readily than colder ice under comparable stress. Thick glaciers exert enormous pressure on their deeper layers, while gravity pulls the mass downhill. The cumulative effect is slow movement that can be measured using instruments or by tracking visible features. The glacier behaves as a flowing material over long timescales even though a small piece of ice feels rigid in your hand."
+      ],
+      [
+        "Sliding over the bed",
+        "glacier meltwater stream ice",
+        "Internal deformation is not the only way a glacier can move. Some glaciers also slide over the rock beneath them, particularly where conditions permit liquid water near the base. Water pressure can influence how strongly the ice interacts with its bed, while the shape and composition of the underlying surface affect resistance to movement. In some settings, soft sediments beneath the ice deform as well. Scientists cannot directly observe every part of a glacier's hidden base, so they use radar, boreholes and measurements of surface motion to infer what is happening. Differences in basal conditions help explain why neighboring glaciers can move at very different speeds even when they appear similar from above."
+      ],
+      [
+        "Cracks across the surface",
+        "glacier crevasses aerial",
+        "Glacier ice can flow at depth while remaining brittle near the surface. When different parts of the glacier move at different speeds or the ice is stretched over uneven terrain, cracks called crevasses can form. The arrangement of crevasses can reveal information about the stresses acting on the ice. Some appear across the direction of flow, while others form near the edges or in more complicated patterns. Snow may conceal deep cracks, making glaciers hazardous terrain for untrained visitors. From a scientific perspective, these fractures offer clues to the glacier's internal mechanics. Repeated photographs and satellite observations allow researchers to track changes without relying exclusively on dangerous or difficult field access."
+      ],
+      [
+        "Building and losing mass",
+        "glacier snowline mountain aerial",
+        "Glaciologists distinguish between accumulation, which adds mass to a glacier, and ablation, which removes it. Snowfall is usually a major contribution to accumulation. Melting, sublimation and the loss of ice at a glacier's edge contribute to ablation. In some settings, large pieces of ice break away into water through a process called calving. The difference between gains and losses over a specified period is the mass balance. An individual section of ice may continue moving downhill even when the glacier as a whole is shrinking. A retreating glacier therefore has not necessarily reversed its direction of flow. Its edge can move uphill because losses exceed the supply of ice arriving there."
+      ],
+      [
+        "Carving mountains",
+        "glacial valley moraine mountain",
+        "As glaciers move, they can carry fragments of rock and sediment along their beds and within their ice. Rocks dragged against the ground may scratch and wear away the surface. Glaciers can also remove material through processes that detach pieces of bedrock. Over long periods, this erosion helps shape distinctive valleys, basins and other landforms. When ice melts, transported material is deposited, sometimes creating ridges known as moraines. Geologists study such features to reconstruct the former positions of glaciers. A valley without any ice today may contain abundant evidence that glaciers once occupied it. The landscape becomes a record of interactions between climate, gravity, rock and moving ice across thousands of years."
+      ],
+      [
+        "Measuring a moving glacier",
+        "glacier field research GPS survey",
+        "Researchers use several complementary methods to measure glacier change. Field teams can install stakes and revisit them to estimate surface accumulation or melting. Satellite instruments can map glacier outlines, measure surface elevation and track recognizable features as they move. Radar can sometimes reveal the thickness of ice and the shape of the underlying bed. Each measurement has uncertainties, such as clouds obscuring optical images or difficulties separating changes in snow from changes in ice. Scientists combine observations across time and compare independent methods. Long records are particularly valuable because a glacier can respond slowly to climatic shifts, and conditions in one season may not represent the direction of change over several decades."
+      ],
+      [
+        "Water and the changing climate",
+        "glacial river meltwater mountains",
+        "Glaciers store freshwater and release some of it through melting. In many mountain regions, this seasonal contribution supports rivers during periods when precipitation is limited. A shrinking glacier can initially provide increased meltwater, but continuing loss of ice eventually reduces the amount available to melt. The consequences vary among river basins and depend on rainfall, seasonal snow and water management. Mountain communities may also face hazards associated with unstable slopes or lakes forming near retreating ice. At the global scale, loss of land based ice contributes to rising sea level. The importance of a glacier extends far beyond the impressive scenery visible at its edge."
+      ],
+      [
+        "A solid river on a changing planet",
+        "glacier flowing valley landscape",
+        "Glaciers demonstrate that the behavior of a material depends on both the forces acting on it and the timescale of observation. Ice that seems unyielding during a brief encounter can reshape entire valleys when gravity acts on it for centuries. Snow accumulation supplies the glacier, internal deformation and sliding move it, and melting or calving remove material. Changes in any of these processes can alter its appearance and movement. Scientists track these changes to understand how individual glaciers respond to their environments and how those responses affect people downstream. The next time a photograph shows a frozen river between mountains, remember that the scene is not a still object. It captures one moment in a continuing geological journey."
+      ]
+    ]
+  }
+]
