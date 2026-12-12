@@ -7,6 +7,16 @@ on:
     - cron: '17 5 * * *'
     - cron: '23 17 * * *'
   workflow_dispatch:
+    inputs:
+      release_date:
+        description: 'IST release date (YYYY-MM-DD); blank selects tomorrow'
+        required: false
+        type: string
+      slot:
+        description: 'Release slot in IST'
+        type: choice
+        default: all
+        options: [all, '12', '18', '22:30']
 permissions:
   contents: read
 concurrency:
@@ -28,30 +38,57 @@ jobs:
         with:
           python-version: '3.11'
       - name: Check dated editorial before installing renderer
+        id: editorial
+        env:
+          REQUESTED_DATE: ${{ inputs.release_date }}
+          REQUESTED_SLOT: ${{ inputs.slot }}
+          MATRIX_SLOT: ${{ matrix.hour }}
         run: |
           python - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
-          from datetime import datetime, timedelta
+          from datetime import datetime, timedelta, time, timezone
           from zoneinfo import ZoneInfo
-          day = (datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)).isoformat()
-          path = Path("editorial") / (day + ".json")
+          zone = ZoneInfo("Asia/Kolkata")
+          now = datetime.now(zone)
+          requested = os.environ.get("REQUESTED_DATE", "").strip()
+          target = datetime.strptime(requested, "%Y-%m-%d").date() if requested else now.date() + timedelta(days=1)
+          if requested and target.isoformat() != requested:
+              raise SystemExit("Invalid release date")
+          slot = os.environ["MATRIX_SLOT"]
+          selected = os.environ.get("REQUESTED_SLOT", "") or "all"
+          slots = {"12": time(12), "18": time(18), "22:30": time(22,30)}
+          release = datetime.combine(target, slots[slot], zone)
+          print("Intended IST release:", release.isoformat())
+          if selected not in ("all", slot) or release <= now + timedelta(minutes=5):
+              print("Slot not selected or expired; skipping before installation")
+              raise SystemExit(0)
+          path = Path("editorial") / (target.isoformat() + ".json")
           if not path.is_file():
               raise SystemExit("Missing editorial manifest: " + str(path))
           entries = json.loads(path.read_text())
           if len(entries) != 3 or len({e["title"] for e in entries}) != 3:
               raise SystemExit("Three distinct entries required")
           for e in entries:
-              if not e.get("source") or not e.get("sections") or any(len(x) != 3 for x in e["sections"]):
+              if not e.get("source") or not e.get("sections") or any(len(x) != 3 or not all(isinstance(v, str) and v.strip() for v in x) for x in e["sections"]):
                   raise SystemExit("Incomplete editorial entry")
+              if not 1000 <= len(" ".join(x[2] for x in e["sections"]).split()) <= 1200:
+                  raise SystemExit("Editorial word count out of range")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("ready=true\nrelease_date=" + target.isoformat() + "\n")
           PY
-      - run: |
+      - if: steps.editorial.outputs.ready == 'true'
+        run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
           pip install -r requirements.txt piper-tts==1.3.0
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install 'kokoro==0.9.4'
-      - run: python -m py_compile bot.py visual_documentary.py
-      - run: python visual_documentary.py --daily-slot "${{ matrix.hour }}"
+      - if: steps.editorial.outputs.ready == 'true'
+        run: python -m py_compile bot.py visual_documentary.py
+      - if: steps.editorial.outputs.ready == 'true'
+        run: python visual_documentary.py --daily-slot "$MATRIX_SLOT" "$RELEASE_DATE"
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          MATRIX_SLOT: ${{ matrix.hour }}
+          RELEASE_DATE: ${{ steps.editorial.outputs.release_date }}
