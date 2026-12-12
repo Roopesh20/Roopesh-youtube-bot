@@ -1,0 +1,18 @@
+name: YouTube authorization check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: documentary-publishing
+  cancel-in-progress: false
+jobs:
+  oauth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify authorization and target channel only
+        run: python3 youtube_preflight.py
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
